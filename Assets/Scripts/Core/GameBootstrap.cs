@@ -148,13 +148,12 @@ namespace TwoMoons
                 var cell = new Vector2Int(x, y);
                 bool wall = ShopGrid.IsWall(cell);
 
-                if (y == 0)
+                // Auch unter Wänden liegt Boden: Die vordere Wand ist schmaler als ihr Feld.
+                (y == 0 ? street : floor).Add(cell);
+                if (y == 0) continue;
+
+                if (cell == ShopGrid.DoorCell)
                 {
-                    street.Add(cell);
-                }
-                else if (cell == ShopGrid.DoorCell)
-                {
-                    floor.Add(cell);
                     WorldFactory.CreateSprite("Tür", "door", ShopGrid.CellToWorld(cell), WorldFactory.FloorOrder, root);
                 }
                 else if (cell == ShopGrid.SignCell)
@@ -164,10 +163,6 @@ namespace TwoMoons
                 else if (wall)
                 {
                     WorldFactory.CreateSolid("Wand", "wall", cell, root);
-                }
-                else
-                {
-                    floor.Add(cell);
                 }
             }
             Models3D.CreateFloor("Boden", "floor", floor, root);
@@ -206,9 +201,9 @@ namespace TwoMoons
 
             var sign = new GameObject("Ladenschild außen").transform;
             sign.SetParent(root, false);
-            sign.position = View3D.Above(new Vector3(ShopGrid.DoorCell.x + 5f, 0.62f, 0f), 0.42f);
+            sign.position = View3D.Above(new Vector3(ShopGrid.DoorCell.x + 5f, 0.62f, 0f), 0.52f);
             // Vorderseite nach Süden und 40° nach oben gekippt.
-            sign.rotation = Quaternion.LookRotation(Quaternion.AngleAxis(-40f, Vector3.right) * Vector3.down, Models3D.Up);
+            sign.rotation = Quaternion.LookRotation(Quaternion.AngleAxis(40f, Vector3.right) * Vector3.down, Models3D.Up);
             sign.localScale = Vector3.one * 0.82f;
             if (Models3D.Has("signBoard")) Models3D.Create("signBoard", sign);
 
