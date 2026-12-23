@@ -6,6 +6,7 @@ Je Einstellung: Bewegung (24 Bilder/s) + Ruheschleife (gerendert mit 12 Bildern/
 bis SECONDS. Bei Figur 2 und 3 ist nur der Ausschnitt um die Figur gerendert, der Rest kommt von Figur 1.
 """
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -13,6 +14,8 @@ import tempfile
 import numpy
 from PIL import Image
 
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "film.py"), encoding="utf-8") as script:
+    PER_PLAYER = set(re.findall(r"^@shot\(.*player=True.*\)\ndef (\w+)", script.read(), re.M))
 SECONDS, LOOP, FEATHER = 30, 50, 14
 
 
@@ -64,7 +67,7 @@ def video(source, target, name):
         for i in range(entry, SECONDS * 24):
             os.symlink(os.path.join(work, loop[(i - entry) % LOOP]), os.path.join(work, f"all{i:04d}.png"))
         # Nur Einstellungen, die es für alle drei Figuren gibt, tragen die Nummer im Namen.
-        file = name if os.path.isdir(os.path.join(source, f"{shot}_2")) else shot
+        file = name if shot in PER_PLAYER else shot
         ffmpeg("-framerate", "24", "-i", f"{work}/all%04d.png", "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-pix_fmt", "yuv420p",
                "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
                "-movflags", "+faststart", os.path.join(target, f"{file}.mp4"))
