@@ -27,6 +27,7 @@ namespace TwoMoons
                     var offset = new Vector3(-0.3f + (i % 3) * 0.3f, 0.12f - (i / 3) * 0.32f, 0f);
                     trophies[i] = WorldFactory.CreateSprite("Pokal", "trophy", transform.position + offset, spriteRenderer.sortingOrder + 1, transform);
                     trophies[i].transform.localScale = Vector3.one * 0.3f;
+                    View3D.Of(trophies[i]).SetSlots(0.85f, 0f, new Vector3(offset.x, -0.1f, i < 3 ? 0.08f : -0.38f));
                 }
             }
         }

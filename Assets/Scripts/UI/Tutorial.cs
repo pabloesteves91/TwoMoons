@@ -223,7 +223,7 @@ namespace TwoMoons
             var camera = Camera.main;
             if (target == null || camera == null) return null;
             float scale = Screen.height / UiKit.VirtualHeight;
-            var screen = camera.WorldToScreenPoint(target.Value);
+            var screen = camera.WorldToScreenPoint(View3D.Above(target.Value, 0.5f));
             return new Vector2(screen.x / scale, (Screen.height - screen.y) / scale);
         }
 
@@ -233,7 +233,7 @@ namespace TwoMoons
             var camera = Camera.main;
             if (target == null || camera == null) return;
             float scale = Screen.height / UiKit.VirtualHeight;
-            var screen = camera.WorldToScreenPoint(target.Value + new Vector3(0f, 0.9f, 0f));
+            var screen = camera.WorldToScreenPoint(View3D.Above(target.Value, 1.3f));
             float bob = Mathf.Abs(Mathf.Sin(Time.unscaledTime * 4f)) * 8f;
             float x = screen.x / scale, y = (Screen.height - screen.y) / scale - bob;
             // Pfeil nach unten aus Rechtecken: Schaft oben, Spitze aus immer schmaleren Streifen.

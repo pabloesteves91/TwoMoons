@@ -39,6 +39,7 @@ namespace TwoMoons
             mainCamera = Camera.main;
             ghost = WorldFactory.CreateSprite("Bau-Vorschau", "shelf", Vector3.zero, 30000, transform);
             ghost.enabled = false;
+            View3D.Of(ghost).Ghost = true;
         }
 
         void Update()
@@ -91,13 +92,15 @@ namespace TwoMoons
                 return;
             }
 
-            Vector3 world = mainCamera.ScreenToWorldPoint(GameInput.MousePosition);
-            var cell = ShopGrid.WorldToCell(world);
+            // Aufstellen zielt auf den Boden, Auswählen (und Wand-Deko) auf das Objekt unter der Maus.
+            var pick = View3D.PickCell(mainCamera, GameInput.MousePosition);
+            bool onWall = FurnitureCatalog.Get(moving != null ? movingType : Current).Placement == Placement.Wall;
+            var cell = onWall ? pick : View3D.GroundCell(mainCamera, GameInput.MousePosition);
 
             // [V]: das Möbelstück in der Hand oder unter der Maus verkaufen.
             if (GameInput.SellPressed)
             {
-                var target = moving != null ? moving : PlacedAt(game, cell);
+                var target = moving != null ? moving : PlacedAt(game, pick);
                 if (target != null) TrySell(target);
                 return;
             }
@@ -109,24 +112,24 @@ namespace TwoMoons
             }
 
             // Klick auf ein aufgestelltes Möbelstück: aufnehmen und verschieben.
-            var placed = PlacedAt(game, cell);
+            var placed = PlacedAt(game, pick);
             if (MoveOnly)
             {
                 ghost.enabled = placed != null;
                 if (placed != null)
                 {
                     ghost.sprite = placed.GetComponent<SpriteRenderer>().sprite;
-                    ghost.transform.position = ShopGrid.CellToWorld(cell);
+                    ghost.transform.position = ShopGrid.CellToWorld(pick);
                     ghost.color = CanMoveNow ? ValidColor : InvalidColor;
                 }
-                if (GameInput.ClickPressed && placed != null) StartMove(placed, cell);
+                if (GameInput.ClickPressed && placed != null) StartMove(placed, pick);
                 return;
             }
 
             bool valid = CanPlace(Current, cell);
             if (!valid && placed != null && GameInput.ClickPressed)
             {
-                StartMove(placed, cell);
+                StartMove(placed, pick);
                 return;
             }
             ghost.enabled = true;

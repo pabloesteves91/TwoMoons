@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace TwoMoons
@@ -40,6 +41,7 @@ namespace TwoMoons
             Art.Init(sprites);
             SoundManager.Init(sounds);
             SetUpCamera();
+            Models3D.SetUpLight(transform);
             gameObject.AddComponent<SoundManager>();
             ShopGrid.Expanded = false;
             Build(game => game.InitMainMenu());
@@ -128,7 +130,6 @@ namespace TwoMoons
                 camera = go.AddComponent<Camera>();
                 go.AddComponent<AudioListener>();
             }
-            camera.orthographic = true;
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(0.12f, 0.08f, 0.06f);
             if (camera.GetComponent<CameraFit>() == null) camera.gameObject.AddComponent<CameraFit>();
@@ -139,20 +140,22 @@ namespace TwoMoons
             var root = new GameObject("Laden").transform;
             root.SetParent(WorldFactory.Root);
 
+            var floor = new List<Vector2Int>();
+            var street = new List<Vector2Int>();
             for (int x = 0; x < ShopGrid.Width; x++)
             for (int y = 0; y < ShopGrid.Height; y++)
             {
                 var cell = new Vector2Int(x, y);
-                var position = ShopGrid.CellToWorld(cell);
                 bool wall = ShopGrid.IsWall(cell);
 
                 if (y == 0)
                 {
-                    WorldFactory.CreateSprite("Straße", "street", position, WorldFactory.FloorOrder, root);
+                    street.Add(cell);
                 }
                 else if (cell == ShopGrid.DoorCell)
                 {
-                    WorldFactory.CreateSprite("Tür", "door", position, WorldFactory.FloorOrder, root);
+                    floor.Add(cell);
+                    WorldFactory.CreateSprite("Tür", "door", ShopGrid.CellToWorld(cell), WorldFactory.FloorOrder, root);
                 }
                 else if (cell == ShopGrid.SignCell)
                 {
@@ -164,9 +167,11 @@ namespace TwoMoons
                 }
                 else
                 {
-                    WorldFactory.CreateSprite("Boden", "floor", position, WorldFactory.FloorOrder, root);
+                    floor.Add(cell);
                 }
             }
+            Models3D.CreateFloor("Boden", "floor", floor, root);
+            Models3D.CreateFloor("Straße", "street", street, root);
 
             // Unsichtbare Grenzen, damit die Figur nicht über die Straße davonläuft.
             for (int x = -1; x <= ShopGrid.Width; x++) WorldFactory.CreateBlocker(new Vector2Int(x, -1), root);
@@ -188,16 +193,9 @@ namespace TwoMoons
             CreateStoreSign(root);
         }
 
-        /// <summary>Großes TwoMoons-Schild außen an der Ladenfront, rechts neben der Tür.</summary>
+        /// <summary>TwoMoons-Schild außen an der Ladenfront, rechts neben der Tür – leicht nach hinten geneigt, damit man es von oben lesen kann.</summary>
         static void CreateStoreSign(Transform root)
         {
-            // Bleibt in den beiden untersten Reihen (Straße und Außenwand), damit es nichts im Laden verdeckt.
-            const float width = 3.8f;
-            var center = new Vector3(ShopGrid.DoorCell.x + 4f, 1f, 0f);
-
-            var board = WorldFactory.CreateSprite("Ladenschild außen", "signBoard", center, -140, root);
-            board.transform.localScale = new Vector3(width + 0.4f, 2f, 1f);
-
             var logo = Art.Logo;
             if (logo == null)
             {
@@ -205,10 +203,22 @@ namespace TwoMoons
                 if (texture == null) return;
                 logo = Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height), new Vector2(0.5f, 0.5f), 100f);
             }
-            var logoRenderer = WorldFactory.CreateSprite("TwoMoons-Logo", "signBoard", center, -139, root);
-            logoRenderer.sprite = logo;
-            float logoWidth = logo.bounds.size.x;
-            logoRenderer.transform.localScale = Vector3.one * (width / logoWidth);
+
+            var sign = new GameObject("Ladenschild außen").transform;
+            sign.SetParent(root, false);
+            sign.position = View3D.Above(new Vector3(ShopGrid.DoorCell.x + 5f, 0.62f, 0f), 0.42f);
+            // Vorderseite nach Süden und 40° nach oben gekippt.
+            sign.rotation = Quaternion.LookRotation(Quaternion.AngleAxis(-40f, Vector3.right) * Vector3.down, Models3D.Up);
+            sign.localScale = Vector3.one * 0.82f;
+            if (Models3D.Has("signBoard")) Models3D.Create("signBoard", sign);
+
+            var front = new GameObject("TwoMoons-Logo").AddComponent<SpriteRenderer>();
+            front.sprite = logo;
+            front.transform.SetParent(sign, false);
+            front.transform.localPosition = new Vector3(0f, 0f, 0.04f);
+            // Bilder schauen nach -Z, die Vorderseite des Schilds ist +Z.
+            front.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            front.transform.localScale = Vector3.one * Mathf.Min(2.7f / logo.bounds.size.x, 1.3f / logo.bounds.size.y);
         }
     }
 }

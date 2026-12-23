@@ -18,6 +18,7 @@ namespace TwoMoons.EditorTools
         const string AudioFolder = PixelArtImporter.ArtFolder + "Audio";
         const string AudioLibraryPath = PixelArtImporter.ArtFolder + "AudioLibrary.asset";
         const string ScenePath = "Assets/Scenes/Kapitel1.unity";
+        const string ModelFolder = PixelArtImporter.ArtFolder + "Models/Resources/Models";
         const string CardArtFolder = PixelArtImporter.ArtFolder + "Cards/Resources/Cards";
 
         [MenuItem("TwoMoons/Aktualisieren", priority = 0)]
@@ -34,6 +35,7 @@ namespace TwoMoons.EditorTools
             // Ersetzte Bilder sicher neu einlesen (Größe/Pixel pro Einheit passen sich an).
             if (AssetDatabase.IsValidFolder(SpriteFolder))
                 AssetDatabase.ImportAsset(SpriteFolder, ImportAssetOptions.ImportRecursive | ImportAssetOptions.ForceUpdate);
+            CreateModelMaterials();
             int createdSprites = CreateMissingSprites();
             int createdSounds = CreateMissingSounds();
             var library = CreateOrUpdateLibrary();
@@ -55,6 +57,20 @@ namespace TwoMoons.EditorTools
                     $"Eigene Kartenbilder: {CardArtFolder}/monstera_01.png usw. (Vorlagen im Ordner „Vorlagen“).",
                     "OK");
             return true;
+        }
+
+        /// <summary>Gemeinsame Materialien der 3D-Modelle als Dateien, damit ihre Shader im Web-Build enthalten sind.</summary>
+        static void CreateModelMaterials()
+        {
+            var palette = AssetDatabase.LoadAssetAtPath<Texture2D>(ModelFolder + "/palette.png");
+            if (palette == null) return;
+            foreach (Models3D.Look look in System.Enum.GetValues(typeof(Models3D.Look)))
+            {
+                string path = $"{ModelFolder}/{Models3D.MaterialName(look)}.mat";
+                if (AssetDatabase.LoadAssetAtPath<Material>(path) == null)
+                    AssetDatabase.CreateAsset(Models3D.CreateMaterial(look, palette), path);
+            }
+            AssetDatabase.SaveAssets();
         }
 
         static void AddSceneToBuild()

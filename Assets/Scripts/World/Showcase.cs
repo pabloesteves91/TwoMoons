@@ -102,7 +102,9 @@ namespace TwoMoons
             for (int i = 0; i < cardIcons.Length; i++)
             {
                 cardIcons[i].enabled = Cards[i] >= 0;
-                if (Cards[i] >= 0) cardIcons[i].sprite = Art.Get(Grades[i] > 0 ? "slabIcon" : "cardIcon");
+                if (Cards[i] < 0) continue;
+                cardIcons[i].sprite = Art.Get(Grades[i] > 0 ? "slabIcon" : "cardIcon");
+                View3D.Of(cardIcons[i]).SetCard(CardDatabase.Get(Cards[i]));
             }
         }
     }

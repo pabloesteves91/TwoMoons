@@ -15,6 +15,19 @@ namespace TwoMoons.EditorTools
         public const string UiFolder = ArtFolder + "UI/";
         public const string SpriteFolder = ArtFolder + "Sprites/";
 
+        /// <summary>3D-Modelle ohne Kameras und Lichter einlesen.</summary>
+        void OnPreprocessModel()
+        {
+            if (!assetPath.StartsWith(ArtFolder + "Models/")) return;
+            var importer = (ModelImporter)assetImporter;
+            importer.importCameras = false;
+            importer.importLights = false;
+            // Figuren haben ein Skelett; die Bewegungen für alle stecken in motionsMen und motionsWomen.
+            string name = System.IO.Path.GetFileNameWithoutExtension(assetPath);
+            importer.importAnimation = name.StartsWith("motions");
+            importer.animationType = ModelImporterAnimationType.Legacy;
+        }
+
         void OnPreprocessTexture()
         {
             if (!assetPath.StartsWith(ArtFolder)) return;

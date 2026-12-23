@@ -83,6 +83,12 @@ namespace TwoMoons
 
         public static bool ClickPressed => Mouse.current?.leftButton.wasPressedThisFrame ?? false;
 
+        /// <summary>Mausrad: +1 heran, -1 weg (pro Raste bzw. Trackpad-Schritt höchstens 1).</summary>
+        public static float Zoom => Mathf.Clamp(Mouse.current?.scroll.ReadValue().y ?? 0f, -1f, 1f);
+
+        /// <summary>Waagrechte Mausbewegung bei gedrückter rechter Taste (Kamera drehen).</summary>
+        public static float CameraDrag => Mouse.current != null && Mouse.current.rightButton.isPressed ? Mouse.current.delta.ReadValue().x : 0f;
+
         public static bool RightClickPressed => Mouse.current?.rightButton.wasPressedThisFrame ?? false;
     }
 }

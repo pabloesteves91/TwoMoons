@@ -1,0 +1,5 @@
+Figuren und Bewegungen (guest*, player*, employee, papa, police*, forensic, robber, motions*):
+Quaternius, „Ultimate Modular Men“ und „Ultimate Modular Women“, https://quaternius.com
+Lizenz: CC0 1.0 (gemeinfrei), Namensnennung freiwillig. Farben und einzelne Teile angepasst.
+
+Alle anderen Modelle: eigene Modelle für TwoMoons (Vorlagen/blender).

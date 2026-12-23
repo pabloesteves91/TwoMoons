@@ -5,8 +5,8 @@ Alle Modelle teilen sich eine Palette (kleines Bild, ein Kästchen pro Farbe). D
 """
 import math
 
+import bpy  # zuerst: stellt erst bmesh und mathutils bereit
 import bmesh
-import bpy
 from mathutils import Matrix, Vector
 
 PALETTE_SIZE = 16  # Kästchen pro Seite

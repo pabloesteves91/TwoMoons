@@ -87,7 +87,7 @@ namespace TwoMoons
             var camera = Camera.main;
             if (camera == null || Game.InputLocked) return;
             var mouse = GameInput.MousePosition;
-            var cell = ShopGrid.WorldToCell(camera.ScreenToWorldPoint(mouse));
+            var cell = View3D.PickCell(camera, mouse);
 
             string info = null;
             var shelf = Game.Shelves.Find(s => s.Cell == cell);
@@ -167,7 +167,7 @@ namespace TwoMoons
             {
                 string speech = customer.Speech;
                 if (speech == null) continue;
-                var screen = camera.WorldToScreenPoint(customer.transform.position + new Vector3(0f, 1.35f, 0f));
+                var screen = camera.WorldToScreenPoint(View3D.Above(customer.transform.position, 1.85f));
                 float x = screen.x / scale, y = (Screen.height - screen.y) / scale;
                 var size = style.CalcSize(new GUIContent(speech));
                 var bubble = new Rect(x - size.x / 2f - 8f, y - size.y - 10f, size.x + 16f, size.y + 8f);

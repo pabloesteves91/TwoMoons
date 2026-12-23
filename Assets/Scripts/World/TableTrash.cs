@@ -20,6 +20,7 @@ namespace TwoMoons
         {
             pile = WorldFactory.CreateSprite("Müll", "wrappers", transform.position + new Vector3(0.15f, 0.2f, 0f), 2, transform);
             pile.transform.localScale = Vector3.one * 0.55f;
+            View3D.Of(pile).SetSlots(1f, 0f, new Vector3(0f, 0f, 0.6f));
             GetComponent<YSort>()?.Collect();
             Refresh();
         }

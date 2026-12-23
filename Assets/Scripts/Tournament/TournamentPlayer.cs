@@ -66,6 +66,7 @@ namespace TwoMoons
         public void Leave(bool wasHappy)
         {
             happy = wasHappy;
+            View3D.Of(this).Hop = 0f;
             state = State.Leaving;
             icon.enabled = true;
             icon.sprite = Art.Get(wasHappy ? "moodHappy" : "moodAngry");
@@ -116,8 +117,7 @@ namespace TwoMoons
                     // Hüpfen vor Freude
                     icon.enabled = true;
                     icon.sprite = Art.Get("moodHappy");
-                    body.transform.position = ShopGrid.CellToWorld(ShopGrid.WorldToCell(transform.position)) +
-                                              new Vector3(0f, Mathf.Abs(Mathf.Sin(Time.time * 6f + Name.Length)) * 0.15f, 0f);
+                    View3D.Of(this).Hop = 0.01f + Mathf.Abs(Mathf.Sin(Time.time * 6f + Name.Length)) * 0.16f;
                     break;
 
                 case State.Leaving:

@@ -38,11 +38,9 @@ def crescent(cx, cz, r):
 @model
 def wall():
     m = Model("wall")
-    m.box((0, 0, 1.05), (1.0, 1.0, 2.1), "wall", bevel=0)
-    m.box((0, 0, 2.14), (1.0, 1.0, 0.08), "wallTrim", bevel=0)
-    m.box((0, 0, 0.09), (1.03, 1.03, 0.18), "wallTrim", bevel=0)
-    m.box((0, 0, 0.72), (1.02, 1.02, 0.04), "wallTop", bevel=0)
-    m.box((0, 0, 0.45), (1.01, 1.01, 0.5), "wallLow", bevel=0)
+    # Alle Schichten gleich breit, damit zwischen den Feldern keine Fugen entstehen.
+    for z0, z1, color in ((0, 0.14, "wallTrim"), (0.14, 0.7, "wallLow"), (0.7, 0.76, "wallTrim"), (0.76, 2.06, "wall"), (2.06, 2.16, "wallTop")):
+        m.box((0, 0, (z0 + z1) / 2), (1.0, 1.0, z1 - z0), color, bevel=0)
     return m
 
 
@@ -50,9 +48,9 @@ def wall():
 def wallLow():
     """Vordere Wand: niedrig, damit man in den Laden sieht (wie bei den Sims)."""
     m = Model("wallLow")
-    m.box((0, 0, 0.17), (1.0, 0.6, 0.34), "wallLow", bevel=0)
-    m.box((0, 0, 0.36), (1.0, 0.68, 0.06), "wallTrim", bevel=0)
-    m.box((0, 0, 0.05), (1.0, 0.64, 0.1), "wallTop", bevel=0)
+    m.box((0, 0, 0.06), (1.0, 0.6, 0.12), "wallTrim", bevel=0)
+    m.box((0, 0, 0.22), (1.0, 0.6, 0.2), "wallLow", bevel=0)
+    m.box((0, 0, 0.35), (1.0, 0.66, 0.06), "wallTop", bevel=0)
     return m
 
 
@@ -904,217 +902,4 @@ def policeCar():
     return m
 
 
-# ---------- Figuren ----------
-# Teile: Body, Head, ArmL, ArmR, LegL, LegR – mit Drehpunkten an Hals, Schultern und Hüfte für die Animation im Spiel.
-
-NECK, SHOULDER, HIP = 0.76, 0.69, 0.36
-
-
-def on_head(azimuth, elevation, r=0.232):
-    """Punkt auf dem Kopf: azimuth 0 = Gesicht, 90 = rechts (vom Betrachter), 180 = Hinterkopf."""
-    a, e = math.radians(azimuth), math.radians(elevation)
-    return (math.sin(a) * math.cos(e) * r, -math.cos(a) * math.cos(e) * r * 0.97, 0.99 + math.sin(e) * r)
-
-
-def lock(m, c, azimuth, end, width=0.075, swirl=0.0, lift=0.016, start=78):
-    """Eine Strähne vom Wirbel bis zum Haaransatz: am Ansatz breit, an der Spitze dünn."""
-    pts, sizes = [], []
-    for i in range(8):
-        t = i / 7
-        e = start + (end - start) * t
-        bulge = lift * math.sin(math.pi * min(1, t * 1.15)) + 0.012 * t
-        pts.append(on_head(azimuth + swirl * t * t, e, 0.232 + bulge))
-        sizes.append(width * (0.55 + 0.45 * math.sin(math.pi * min(1, 0.25 + t * 0.6))) * (1 - max(0, t - 0.55) / 0.45 * 0.86))
-    m.tube(pts, sizes, c, sides=10, flat=0.42)
-
-
-def hair_base(m, c):
-    """Glatter Unterbau: Hinterkopf und Seiten."""
-    m.ball((0, 0.022, 1.0), 0.236, c, scale=(1.0, 0.97, 0.99), cut_below=0.075, rot=(20, 0, 0), detail=4)
-    m.ball((0, 0.06, 0.975), 0.205, c, scale=(1.075, 0.9, 0.98), detail=4)
-
-
-def hair_short(m, c):
-    hair_base(m, c)
-    # Pony, zur Seite gestrichen
-    for azimuth, end, width, swirl in ((-52, 14, 0.07, -8), (-30, 24, 0.075, -12), (-6, 28, 0.08, -16), (20, 30, 0.08, -18), (44, 22, 0.075, 8), (64, 8, 0.065, 6)):
-        lock(m, c, azimuth, end, width, swirl)
-    # Seiten und Hinterkopf
-    for azimuth, end in ((88, -8), (112, -26), (136, -36), (160, -40), (184, -42), (208, -40), (232, -34), (256, -24), (280, -6)):
-        lock(m, c, azimuth, end, 0.072, 6, lift=0.02)
-    # Wirbel oben
-    m.tube([(0.0, 0.05, 1.2), (0.03, 0.04, 1.265), (0.085, 0.015, 1.285)], [0.034, 0.024, 0.003], c, sides=8)
-    m.tube([(-0.01, 0.06, 1.2), (-0.02, 0.085, 1.262), (0.012, 0.115, 1.292)], [0.032, 0.02, 0.003], c, sides=8)
-
-
-def hair_bob(m, c):
-    hair_base(m, c)
-    for azimuth, end, width, swirl in ((-46, 14, 0.075, -14), (-22, 24, 0.08, -12), (4, 26, 0.08, 10), (28, 22, 0.08, 14), (50, 10, 0.075, 14)):
-        lock(m, c, azimuth, end, width, swirl)
-    # Kinnlange Seiten, Spitzen nach innen
-    for x in (-1, 1):
-        for y, z, k in ((-0.055, 0.83, 1.0), (0.02, 0.81, 1.1), (0.1, 0.8, 1.1)):
-            m.tube([(x * 0.13, y + 0.02, 1.17), (x * 0.235, y, 1.04), (x * 0.25, y, 0.93), (x * 0.215, y - 0.012, z)], [0.05 * k, 0.062 * k, 0.058 * k, 0.012], c, sides=10)
-    for x in (-0.15, -0.075, 0.0, 0.075, 0.15):
-        m.tube([(x * 0.7, 0.13, 1.17), (x, 0.235 - abs(x) * 0.35, 1.02), (x * 1.05, 0.245 - abs(x) * 0.35, 0.9), (x, 0.19 - abs(x) * 0.3, 0.79)], [0.055, 0.07, 0.064, 0.012], c, sides=10)
-
-
-def hair_pony(m, c):
-    hair_base(m, c)
-    for azimuth, end, width, swirl in ((-58, 0, 0.065, 10), (-36, 18, 0.075, -14), (-12, 26, 0.08, -16), (14, 28, 0.08, 14), (38, 20, 0.075, 14), (60, 0, 0.065, -10)):
-        lock(m, c, azimuth, end, width, swirl)
-    for azimuth in (90, 120, 150, 180, 210, 240, 270):
-        lock(m, c, azimuth, -14 if azimuth in (90, 270) else -28, 0.075, 0, lift=0.012)
-    m.ball((0, 0.235, 1.12), 0.05, "pinkDark", scale=(1, 0.8, 1), detail=2)
-    for x, y, z in ((-0.05, 0.33, 0.83), (0.0, 0.36, 0.78), (0.055, 0.32, 0.85)):
-        m.tube([(0, 0.23, 1.12), (x * 0.8, 0.33, 1.13), (x * 1.3, 0.375, 1.0), (x, y, z)], [0.035, 0.062, 0.062, 0.005], c, sides=10)
-
-
-def hair_bun(m, c):
-    hair_base(m, c)
-    for azimuth, end, swirl in ((-56, 2, -4), (-34, 18, -18), (-11, 28, -22), (12, 28, 22), (34, 18, 18), (56, 2, 4)):
-        lock(m, c, azimuth, end, 0.075, swirl, lift=0.01)
-    for azimuth in (90, 120, 150, 180, 210, 240, 270):
-        lock(m, c, azimuth, -10 if azimuth in (90, 270) else -30, 0.075, 0, lift=0.01)
-    m.ball((0, 0.07, 1.285), 0.1, c, scale=(1, 1, 0.9), detail=3)
-    m.tube([(0.075 * math.cos(math.radians(a)), 0.065 + 0.075 * math.sin(math.radians(a)), 1.225) for a in range(0, 361, 24)], 0.018, "gold", sides=8)
-
-
-def hair_under(m, c):
-    """Unter einer Mütze: nur Seiten und Hinterkopf."""
-    m.ball((0, 0.05, 0.97), 0.21, c, scale=(1.06, 0.92, 0.92), detail=4)
-    for azimuth in (96, 124, 152, 180, 208, 236, 264):
-        lock(m, c, azimuth, -12 if azimuth in (96, 264) else -34, 0.07, 0, lift=0.012, start=20)
-
-
-def cap(m, c, badge=None):
-    m.lathe((0, 0.012, 1.06), [(0.236, 0), (0.24, 0.06), (0.275, 0.12), (0.27, 0.155), (0.2, 0.185), (0.0, 0.2)], c, sides=32)
-    m.lathe((0, 0.012, 1.06), [(0.243, 0.0), (0.246, 0.05)], "black", arc=(0, 360), sides=32)
-    m.ball((0, -0.2, 1.07), 0.17, "black", scale=(1.0, 0.72, 0.14), rot=(14, 0, 0))
-    if badge:
-        m.ball((0, -0.262, 1.17), 0.034, badge, scale=(1, 0.5, 1), detail=2)
-
-
-def person(name, skin, shirt, pants, shoe="white", hair=None, hat=None, apron=None, stripe=None, beard=None, glasses=False,
-           belly=1.0, mask=None, hood=None, sleeves=None, extra=None):
-    m = Model("Body")
-    m.name = name
-    # Rumpf: unten breiter, weiche Schultern
-    m.lathe((0, 0, 0.31), [(0.1, 0), (0.158 * belly, 0.03), (0.168 * belly, 0.12), (0.155, 0.26), (0.135, 0.35), (0.085, 0.42), (0.05, 0.45)], shirt, sides=24)
-    m.lathe((0, 0, 0.3), [(0.09, 0), (0.162 * belly, 0.02), (0.172 * belly, 0.09), (0.168 * belly, 0.095)], pants, sides=24)
-    if stripe:
-        m.lathe((0, 0, 0), [(0.1655 * belly, 0.49), (0.1605, 0.55)], stripe, arc=(0, 360), sides=32)
-    if apron:
-        # Latzschürze: liegt vorne am Körper an
-        m.lathe((0, 0, 0), [(0.186, 0.27), (0.18, 0.34), (0.177, 0.44), (0.168, 0.5)], apron, arc=(-172, -8), sides=24)
-        m.lathe((0, 0, 0), [(0.168, 0.5), (0.163, 0.57), (0.148, 0.65)], apron, arc=(-125, -55), sides=12)
-        m.lathe((0, 0, 0), [(0.183, 0.355), (0.181, 0.425)], "gold", arc=(-108, -72), sides=8)
-        for x in (-1, 1):
-            m.tube([(x * 0.075, -0.13, 0.645), (x * 0.07, -0.07, 0.715), (x * 0.065, 0.03, 0.735)], 0.012, apron, sides=6)
-    if extra:
-        extra(m)
-
-    m.part("Head", (0, 0, NECK))
-    m.cyl((0, 0, 0.78), 0.05, 0.08, skin, sides=14, bevel=0)
-    m.ball((0, 0, 0.99), 0.225, skin, scale=(1, 0.95, 0.98), detail=4)
-    for x in (-1, 1):
-        m.ball((x * 0.222, 0.0, 0.965), 0.042, skin, scale=(0.6, 0.9, 1.1), detail=2)
-        m.ball((x * 0.082, -0.2, 0.985), 0.028, "eye", scale=(0.85, 0.5, 1.25), detail=2)
-        m.ball((x * 0.076, -0.2155, 0.999), 0.0085, "white", detail=1)
-        if not mask:
-            m.ball((x * 0.135, -0.175, 0.92), 0.033, "blush", scale=(1.1, 0.35, 0.65), rot=(0, 0, x * 34), detail=2)
-        if hair and not hood:
-            m.box((x * 0.084, -0.208, 1.052), (0.05, 0.014, 0.013), beard or hair[1], bevel=0.005, rot=(12, x * 9, x * 20))
-    if mask:
-        m.ball((0, -0.105, 0.915), 0.145, mask, scale=(1.0, 0.86, 0.6), detail=3)
-    else:
-        m.ball((0, -0.224, 0.94), 0.02, skin, detail=2)
-        # Lächeln
-        m.tube([(0.045 * math.sin(math.radians(a)), -0.2085 + 0.006 * abs(a) / 50, 0.9 - 0.022 * math.cos(math.radians(a))) for a in range(-60, 61, 20)], 0.006, "redDark", sides=6)
-    if beard:
-        m.ball((0, -0.09, 0.875), 0.155, beard, scale=(1.05, 0.82, 0.62), detail=3)
-        m.ball((0, -0.225, 0.915), 0.045, beard, scale=(1.5, 0.45, 0.5), detail=2)
-    if glasses:
-        for x in (-1, 1):
-            m.tube([(x * 0.082 + 0.052 * math.cos(math.radians(a)), -0.228, 0.985 + 0.05 * math.sin(math.radians(a))) for a in range(0, 361, 24)], 0.0075, "black", sides=6)
-        m.box((0, -0.23, 0.99), (0.06, 0.01, 0.012), "black", bevel=0)
-    if hood:
-        m.ball((0, 0.05, 1.0), 0.26, hood, scale=(1.0, 0.95, 1.0), detail=6)
-        m.tube([(0.198 * math.sin(math.radians(a)), -0.118 - 0.012 * math.cos(math.radians(a)), 1.0 + 0.198 * math.cos(math.radians(a))) for a in range(0, 361, 15)], 0.02, hood, sides=8)
-    elif hair:
-        hair[0](m, hair[1])
-    if hat:
-        hat(m)
-
-    sleeve = sleeves or shirt
-    for side, x in (("L", -1), ("R", 1)):
-        m.part("Arm" + side, (x * 0.155, 0, SHOULDER))
-        m.ball((x * 0.16, 0, 0.66), 0.0585, sleeve, detail=2)
-        m.cyl((x * 0.185, 0, 0.58), 0.05, 0.17, sleeve, top=0.058, sides=16, bevel=0, rot=(0, x * -12, 0))
-        m.ball((x * 0.203, 0, 0.495), 0.0505, sleeve, detail=2)
-        m.cyl((x * 0.21, 0, 0.455), 0.037, 0.07, skin, sides=14, bevel=0, rot=(0, x * -8, 0))
-        m.ball((x * 0.217, -0.005, 0.405), 0.05, skin, scale=(0.9, 1.0, 1.1), detail=2)
-    for side, x in (("L", -1), ("R", 1)):
-        m.part("Leg" + side, (x * 0.082, 0, HIP))
-        m.ball((x * 0.082, 0, 0.35), 0.077, pants, detail=2)
-        m.cyl((x * 0.082, 0, 0.22), 0.062, 0.26, pants, top=0.076, sides=16, bevel=0)
-        m.ball((x * 0.084, -0.04, 0.058), 0.077, shoe, scale=(0.92, 1.5, 0.78), detail=3, cut_below=-0.056)
-    return m
-
-
-@model
-def player1():
-    return person("player1", "skin", "red", "jeans", hair=(hair_short, "hairBrown"), sleeves="white")
-
-
-@model
-def player2():
-    return person("player2", "skin", "blue", "khaki", hair=(hair_pony, "hairBlond"), stripe="white")
-
-
-@model
-def player3():
-    return person("player3", "skinDark", "purple", "jeansDark", hair=(hair_short, "hairBlack"), stripe="gold")
-
-
-@model
-def customer1():
-    return person("customer1", "skinTan", "teal", "jeansDark", hair=(hair_bob, "hairBrown"))
-
-
-@model
-def customer2():
-    return person("customer2", "skin", "orange", "jeans", hair=(hair_short, "hairBlack"), glasses=True)
-
-
-@model
-def customer3():
-    return person("customer3", "skinDark", "pink", "khaki", hair=(hair_bun, "hairBlack"), stripe="white")
-
-
-@model
-def employee():
-    return person("employee", "skin", "cream", "jeansDark", hair=(hair_short, "hairRed"), apron="greenDark")
-
-
-@model
-def papa():
-    return person("papa", "skin", "greenDark", "khaki", shoe="woodDark", hair=(hair_short, "hairGrey"), beard="hairGrey", glasses=True, belly=1.14)
-
-
-@model
-def police():
-    def gear(m):
-        m.cyl((0, 0, 0.41), 0.177, 0.045, "black", sides=24, bevel=0.005)
-        m.box((0, -0.172, 0.41), (0.05, 0.02, 0.045), "gold", bevel=0.006)
-        m.prism((-0.075, -0.15, 0.6), star(0, 0, 0.032), 0.02, "gold")
-    return person("police", "skin", "blue", "navy", shoe="black", hair=(hair_under, "hairBrown"),
-                  hat=lambda m: cap(m, "navy", "gold"), extra=gear)
-
-
-@model
-def forensic():
-    return person("forensic", "skin", "white", "white", shoe="blueLight", hood="white", mask="blueLight")
-
-
-# Teppiche, Flecken und Kunstrasen bleiben flache Bilder auf dem Boden.
+# Figuren: siehe characters.py. Teppiche, Flecken und Kunstrasen bleiben flache Bilder auf dem Boden.

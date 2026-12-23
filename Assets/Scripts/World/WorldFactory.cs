@@ -21,6 +21,7 @@ namespace TwoMoons
             var renderer = go.AddComponent<SpriteRenderer>();
             renderer.sprite = Art.Get(spriteKey);
             renderer.sortingOrder = order;
+            go.AddComponent<View3D>();
             return renderer;
         }
 
@@ -140,6 +141,7 @@ namespace TwoMoons
                 var position = ShopGrid.CellToWorld(cell) + new Vector3(-0.25f + i * 0.25f, -0.15f + (i % 2) * 0.3f, 0f);
                 icons[i] = CreateSprite("Pack", "packMonstera", position, 1 + i, go.transform);
                 icons[i].transform.localScale = Vector3.one * 0.45f;
+                View3D.Of(icons[i]).SetSlots(1.1f, 14f, ShelfRow(category, i));
             }
             go.GetComponent<YSort>().Collect();
 
@@ -147,6 +149,15 @@ namespace TwoMoons
             shelf.Init(cell, icons, category);
             Game.Shelves.Add(shelf);
             return shelf;
+        }
+
+        /// <summary>Ein Regalbrett voller Ware: Brett 0 ist oben (dort greifen Kunden zuletzt zu), 2 unten.</summary>
+        static Vector3[] ShelfRow(ProductCategory category, int icon)
+        {
+            float[] boards = category == ProductCategory.Drink ? new[] { 0.19f, 0.52f, 0.92f } : new[] { 0.13f, 0.53f, 0.93f };
+            var row = new Vector3[4];
+            for (int i = 0; i < row.Length; i++) row[i] = new Vector3(-0.315f + i * 0.21f, -0.13f, boards[icon]);
+            return row;
         }
 
         /// <summary>Lagerraum-Tür in der linken Wand (über das Wandstück gezeichnet).</summary>
@@ -167,6 +178,9 @@ namespace TwoMoons
                 var offset = new Vector3(-step * (columns - 1) / 2f + (i % columns) * step, 0.18f - (i / columns) * 0.38f, 0f);
                 icons[i] = CreateSprite("Karte", "cardIcon", ShopGrid.CellToWorld(cell) + offset, 1 + i, go.transform);
                 icons[i].transform.localScale = Vector3.one * (premium ? 0.3f : 0.4f);
+                float spacing = premium ? 0.205f : 0.36f;
+                View3D.Of(icons[i]).SetSlots(premium ? 1.05f : 1.35f, 32f,
+                    new Vector3((i % columns - (columns - 1) / 2f) * spacing, -0.13f, i / columns == 0 ? 0.86f : 0.46f));
             }
             go.GetComponent<YSort>().Collect();
 
