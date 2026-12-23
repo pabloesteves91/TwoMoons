@@ -18,12 +18,14 @@ namespace TwoMoons
         const float RunStride = 2.24f * Scale;
         const float RunFrom = 3f;
         const float Blend = 0.18f;
+        /// <summary>Armhaltung mit Karton bzw. mit einem einzelnen Stück.</summary>
+        public const string Carry = "Carry", Hold = "Hold";
 
         static readonly Dictionary<string, AnimationClip[]> library = new Dictionary<string, AnimationClip[]>();
 
         readonly Animation animation;
         string current;
-        bool carrying;
+        string armPose;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetCache() => library.Clear();
@@ -49,12 +51,13 @@ namespace TwoMoons
             }
 
             // Tragen betrifft nur die Arme, die Beine gehen weiter.
-            var carry = animation["Carry"];
-            if (carry != null)
+            foreach (string pose in new[] { Carry, Hold })
             {
-                carry.layer = 1;
+                var state = animation[pose];
+                if (state == null) continue;
+                state.layer = 1;
                 foreach (var bone in model.GetComponentsInChildren<Transform>())
-                    if (bone.name.StartsWith("UpperArm")) carry.AddMixingTransform(bone, true);
+                    if (bone.name.StartsWith("UpperArm")) state.AddMixingTransform(bone, true);
             }
             Play("Idle", 0f);
             // Nicht alle Figuren atmen im Gleichtakt.
@@ -69,11 +72,12 @@ namespace TwoMoons
         }
 
         /// <summary>Jedes Frame: passende Bewegung zum Zustand der Figur.</summary>
-        public void Animate(float speed, bool carry, bool sitting, bool cheering)
+        /// <param name="arms"><see cref="Carry"/>, <see cref="Hold"/> oder null (Hände frei)</param>
+        public void Animate(float speed, string arms, bool sitting, bool cheering)
         {
             if (animation == null) return;
             // Nach dem Aus- und Einblenden steht die Animation still.
-            if (!animation.isPlaying) current = null;
+            if (!animation.isPlaying) current = armPose = null;
 
             if (sitting) Play("Sit", Blend * 1.5f);
             else if (cheering) Play("Cheer", Blend);
@@ -81,10 +85,10 @@ namespace TwoMoons
             else if (speed > 0.25f) Play("Walk", Blend, speed / WalkStride);
             else Play("Idle", Blend);
 
-            if (carry == carrying && current != null) return;
-            carrying = carry;
-            if (carry) animation.CrossFade("Carry", Blend);
-            else animation.Blend("Carry", 0f, Blend);
+            if (arms == armPose) return;
+            if (arms != null && animation[arms] != null) animation.CrossFade(arms, Blend);
+            else if (armPose != null && animation[armPose] != null) animation.Blend(armPose, 0f, Blend);
+            armPose = arms;
         }
 
         /// <param name="loopsPerSecond">0 = im Originaltempo</param>

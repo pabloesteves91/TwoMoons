@@ -271,6 +271,13 @@ def carry_pose(armature):
         turn(armature, ["UpperArm." + side], "UpperArm." + side, 21 * sign, "Z")
 
 
+def hold_pose(armature):
+    """Einzelne Ware: beide Hände dicht zusammen vor der Brust."""
+    arms(armature, -8, -66)
+    for side, sign in (("L", 1), ("R", -1)):
+        turn(armature, ["UpperArm." + side], "UpperArm." + side, -15 * sign, "Z")
+
+
 def cheer_pose(lift, bend):
     def pose(armature):
         arms(armature, -lift, -bend, 14)
@@ -298,6 +305,7 @@ def motions(source, group):
     idle = kept["Idle"]
     make_clip(armature, idle, "Sit", [(1, sit_pose(0)), (30, sit_pose(3)), (60, sit_pose(0))])
     make_clip(armature, idle, "Carry", [(1, carry_pose), (30, carry_pose)])
+    make_clip(armature, idle, "Hold", [(1, hold_pose), (30, hold_pose)])
     make_clip(armature, idle, "Cheer", [(1, cheer_pose(150, 12)), (8, cheer_pose(168, 34)), (16, cheer_pose(150, 12))])
     armature.name = armature.data.name = "Skeleton"
     body.name = body.data.name = group

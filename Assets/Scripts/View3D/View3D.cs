@@ -12,6 +12,9 @@ namespace TwoMoons
         /// <summary>Höhe, in der Wand-Deko hängt.</summary>
         const float WallHeight = 1.42f;
         const float TurnSpeed = 720f;
+        /// <summary>Wo die Hände bei „Hold“ sind: Höhe und Abstand vor dem Körper.</summary>
+        const float HandHeight = 0.99f;
+        const float HandReach = 0.33f;
 
         SpriteRenderer source;
         View3D parentView;
@@ -47,6 +50,7 @@ namespace TwoMoons
         float stillTime;
         bool lastFlip;
         int carryFrame = -10;
+        string carryPose;
         float checkTimer;
 
         /// <summary>Durchsichtige Bau-Vorschau.</summary>
@@ -259,9 +263,14 @@ namespace TwoMoons
             parentView.carryFrame = Time.frameCount;
             facing = parentView.facing;
             Vector3 forward = facing;
-            // Maße passend zur Handhaltung der Bewegung „Carry“
-            holder.localScale = Vector3.one * 0.78f;
-            holder.SetPositionAndRotation(Above(parentView.transform.position + forward * 0.36f, 0.7f), Models3D.Facing(facing));
+            // Maße passend zur Handhaltung der Bewegungen „Carry“ (Karton) und „Hold“ (Einzelstück).
+            bool box = shownKey == "box";
+            parentView.carryPose = box ? FigureMotion.Carry : FigureMotion.Hold;
+            float scale = box ? 0.78f : 0.9f;
+            // Einzelne Ware sitzt mittig zwischen den Händen, der Müllsack hängt darunter.
+            float height = box ? 0.7f : HandHeight - top * scale * (shownKey == "trashBag" ? 0.95f : 0.5f);
+            holder.localScale = Vector3.one * scale;
+            holder.SetPositionAndRotation(Above(parentView.transform.position + forward * (box ? 0.36f : HandReach), height), Models3D.Facing(facing));
         }
 
         /// <summary>Ein Stuhl dreht sich zu dem Tisch, an dem er steht.</summary>
@@ -316,7 +325,7 @@ namespace TwoMoons
             float turn = Mathf.Clamp(angle, -TurnSpeed * Time.deltaTime, TurnSpeed * Time.deltaTime);
             facing = ((Vector2)(Quaternion.Euler(0f, 0f, turn) * facing)).normalized;
 
-            figure.Animate(speed, Time.frameCount - carryFrame <= 1, seat != Seat.None, Hop > 0.001f);
+            figure.Animate(speed, Time.frameCount - carryFrame <= 1 ? carryPose : null, seat != Seat.None, Hop > 0.001f);
             holder.SetPositionAndRotation(Above(transform.position, Hop), Models3D.Facing(facing));
         }
 
