@@ -26,12 +26,23 @@ namespace TwoMoons
         readonly Animation animation;
         string current;
         string armPose;
+        readonly Transform handL, handR;
+
+        /// <summary>Punkt zwischen den Händen (Welt).</summary>
+        public Vector3 Hands => (handL.position + handR.position) * 0.5f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetCache() => library.Clear();
 
         public FigureMotion(GameObject model)
         {
+            handL = handR = model.transform;
+            foreach (var bone in model.GetComponentsInChildren<Transform>())
+            {
+                if (!bone.name.StartsWith("Middle1")) continue;
+                if (bone.name.EndsWith("L")) handL = bone;
+                else handR = bone;
+            }
             // Das Mesh heißt „Men“ oder „Women“ – so heißt auch die passende Bewegungsdatei.
             var skin = model.GetComponentInChildren<SkinnedMeshRenderer>();
             if (skin == null) return;

@@ -12,9 +12,6 @@ namespace TwoMoons
         /// <summary>Höhe, in der Wand-Deko hängt.</summary>
         const float WallHeight = 1.42f;
         const float TurnSpeed = 720f;
-        /// <summary>Wo die Hände bei „Hold“ sind: Höhe und Abstand vor dem Körper.</summary>
-        const float HandHeight = 0.99f;
-        const float HandReach = 0.33f;
 
         SpriteRenderer source;
         View3D parentView;
@@ -49,8 +46,7 @@ namespace TwoMoons
         Vector3 lastPosition;
         float stillTime;
         bool lastFlip;
-        int carryFrame = -10;
-        string carryPose;
+        View3D carried;
         float checkTimer;
 
         /// <summary>Durchsichtige Bau-Vorschau.</summary>
@@ -258,19 +254,24 @@ namespace TwoMoons
             if (shownKey == "wrappers") holder.localScale = Vector3.one * (0.6f + transform.localScale.x);
         }
 
+        /// <summary>Getragenes meldet sich nur an: Die Figur legt es sich in die Hände, nachdem sie selbst bewegt wurde.</summary>
         void PlaceCarried()
         {
-            parentView.carryFrame = Time.frameCount;
-            facing = parentView.facing;
-            Vector3 forward = facing;
-            // Maße passend zur Handhaltung der Bewegungen „Carry“ (Karton) und „Hold“ (Einzelstück).
-            bool box = shownKey == "box";
-            parentView.carryPose = box ? FigureMotion.Carry : FigureMotion.Hold;
-            float scale = box ? 0.78f : 0.9f;
-            // Einzelne Ware sitzt mittig zwischen den Händen, der Müllsack hängt darunter.
-            float height = box ? 0.7f : HandHeight - top * scale * (shownKey == "trashBag" ? 0.95f : 0.5f);
-            holder.localScale = Vector3.one * scale;
-            holder.SetPositionAndRotation(Above(parentView.transform.position + forward * (box ? 0.36f : HandReach), height), Models3D.Facing(facing));
+            parentView.carried = this;
+            holder.localScale = Vector3.one * (shownKey == "box" ? 0.78f : 0.9f);
+        }
+
+        bool IsCarrying => carried != null && carried.holder != null && carried.transform.parent == transform;
+
+        /// <summary>Hängt an den Händen, damit es beim Laufen mitwippt.</summary>
+        void PlaceInHands()
+        {
+            bool box = carried.shownKey == "box";
+            // Karton: seitlich gehalten. Einzelne Ware: mittig zwischen den Händen, der Müllsack hängt darunter.
+            float reach = box ? 0.14f : 0.07f;
+            float drop = box ? 0.25f : carried.top * 0.9f * (carried.shownKey == "trashBag" ? 0.95f : 0.5f);
+            carried.facing = facing;
+            carried.holder.SetPositionAndRotation(figure.Hands + (Vector3)facing * reach - Models3D.Up * drop, holder.rotation);
         }
 
         /// <summary>Ein Stuhl dreht sich zu dem Tisch, an dem er steht.</summary>
@@ -325,8 +326,9 @@ namespace TwoMoons
             float turn = Mathf.Clamp(angle, -TurnSpeed * Time.deltaTime, TurnSpeed * Time.deltaTime);
             facing = ((Vector2)(Quaternion.Euler(0f, 0f, turn) * facing)).normalized;
 
-            figure.Animate(speed, Time.frameCount - carryFrame <= 1 ? carryPose : null, seat != Seat.None, Hop > 0.001f);
+            figure.Animate(speed, !IsCarrying ? null : carried.shownKey == "box" ? FigureMotion.Carry : FigureMotion.Hold, seat != Seat.None, Hop > 0.001f);
             holder.SetPositionAndRotation(Above(transform.position, Hop), Models3D.Facing(facing));
+            if (IsCarrying) PlaceInHands();
         }
 
         enum Seat { None, Chair, Couch }
