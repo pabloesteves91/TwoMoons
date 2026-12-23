@@ -6,7 +6,7 @@ namespace TwoMoons
     /// <summary>
     /// Pixelbilder für die Intro-Geschichte. Die Szenen sind 160×90 Pixel groß.
     /// Eigene Bilder mit demselben Namen in Assets/Art/Intro/Resources/Intro/ ersetzen die Platzhalter
-    /// (z. B. bedroom.png, kitchen.png, shopFront.png, shopEmpty.png, father.png).
+    /// (z. B. bedroom.png, kitchen.png, shopFront.png, shopEmpty.png).
     /// </summary>
     public static class IntroArt
     {
@@ -96,7 +96,6 @@ namespace TwoMoons
                 case "shopEmpty": return ShopEmpty();
                 case "moonRed": return Moon(new Color32(225, 85, 40, 255), new Color32(170, 55, 30, 255));
                 case "moonGold": return Moon(new Color32(245, 200, 80, 255), new Color32(200, 150, 50, 255));
-                case "father": return Father();
                 case "door": return Door();
                 case "thought": return Thought();
                 case "cake": return Cake();
@@ -184,27 +183,6 @@ namespace TwoMoons
             c.Circle(9, 5, 1, dark);
             c.Rect(8, 9, 2, 1, dark);
             return c.ToTexture("moon");
-        }
-
-        static Texture2D Father()
-        {
-            var c = new Canvas(16, 26);
-            var shirt = new Color32(70, 110, 90, 255);
-            var pants = new Color32(60, 55, 70, 255);
-            var hair = new Color32(90, 60, 40, 255);
-            c.Rect(4, 0, 3, 9, pants);
-            c.Rect(9, 0, 3, 9, pants);
-            c.Rect(3, 9, 10, 9, shirt);
-            c.Rect(2, 10, 1, 7, Skin);
-            c.Rect(13, 10, 1, 7, Skin);
-            c.Rect(5, 18, 6, 7, Skin);
-            c.Rect(5, 23, 6, 2, hair);
-            c.Rect(4, 20, 1, 5, hair);
-            c.Rect(11, 20, 1, 5, hair);
-            c.Rect(6, 21, 1, 1, Outline);
-            c.Rect(9, 21, 1, 1, Outline);
-            c.Rect(6, 19, 4, 1, hair); // Schnurrbart
-            return c.ToTexture("father");
         }
 
         static Texture2D Door()

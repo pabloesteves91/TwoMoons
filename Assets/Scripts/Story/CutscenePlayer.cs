@@ -12,6 +12,11 @@ namespace TwoMoons
         const float FadeSeconds = 0.6f;
         const float CharsPerSecond = 45f;
         const float TitleCardSeconds = 4.5f;
+        const float PapaSize = 38f;
+        const float AdultSize = 36f;
+
+        /// <summary>Kunden in den Szenen; die ersten vier haben auch Gehbilder.</summary>
+        static readonly string[] Guests = { "guest01", "guest04", "guest05", "guest07", "guest03", "guest09", "guest10", "guest12" };
 
         Cutscene cutscene;
         Action onDone;
@@ -240,26 +245,26 @@ namespace TwoMoons
             GUI.color = Color.white;
         }
 
-        Sprite PlayerSprite => Art.Get($"player{Game.Figure + 1}");
+        static string PlayerFigure => $"player{Game.Figure + 1}";
 
-        /// <summary>Die Spielfigur, <paramref name="size"/> Pixel groß, mit den Füßen bei (x, y).</summary>
-        internal void DrawPlayer(float x, float y, float size, bool flip = false)
+        /// <summary>
+        /// Eine Figur, <paramref name="size"/> Pixel groß, mit den Füßen auf Höhe y und der Mitte bei x.
+        /// Beim Gehen passen die Schritte zur Position, die Figur rutscht also nicht.
+        /// </summary>
+        void DrawFigure(string figure, float x, float y, float size, bool flip = false, bool walking = false, Color? tint = null)
         {
-            var rect = ToScreen(x, y, size, size);
-            if (flip) rect = new Rect(rect.xMax, rect.y, -rect.width, rect.height);
-            UiKit.DrawSprite(PlayerSprite, rect);
+            var rect = ToScreen(x - size / 2f, y, size, size);
+            GUI.color = tint ?? Color.white;
+            if (walking) FigureArt.DrawWalking(figure, rect, (flip ? -x : x) * pixel, flip);
+            else FigureArt.Draw(figure, rect, flip);
+            GUI.color = Color.white;
         }
 
-        /// <summary>Nur den Kopf der Figur zeichnen (obere 7 von 16 Pixeln) – für das Kind im Bett.</summary>
-        internal void DrawPlayerHead(float x, float y)
-        {
-            var sprite = PlayerSprite;
-            var texture = sprite.texture;
-            var r = sprite.textureRect;
-            float headRows = r.height * 7f / 16f;
-            var uv = new Rect(r.x / texture.width, (r.yMax - headRows) / texture.height, r.width / texture.width, headRows / texture.height);
-            GUI.DrawTextureWithTexCoords(ToScreen(x, y, 16f, 7f), texture, uv);
-        }
+        void DrawPlayer(float x, float y, float size = AdultSize, bool flip = false, bool walking = false) =>
+            DrawFigure(PlayerFigure, x, y, size, flip, walking);
+
+        void DrawPapa(float x, float y, float size = PapaSize, bool flip = false, bool walking = false, Color? tint = null) =>
+            DrawFigure("papa", x, y, size, flip, walking, tint);
 
         internal void DrawBedroom(float t, bool thought, bool father, float doorOpen, float dark, float walkTime = 0f)
         {
@@ -281,7 +286,7 @@ namespace TwoMoons
             Fill(80f, 0f, 60f, 20f, new Color(0.7f, 0.6f, 1f, 0.08f));
 
             // Kind im Bett
-            DrawPlayerHead(12f, 31f + Mathf.Sin(t * 1.5f) * 0.3f);
+            FigureArt.DrawHead(PlayerFigure, ToScreen(15f, 31f + Mathf.Sin(t * 1.5f) * 0.3f, 10f, 10f));
 
             if (thought)
             {
@@ -305,11 +310,7 @@ namespace TwoMoons
                 // Papa läuft von der Tür ans Bett.
                 float progress = Mathf.Clamp01(walkTime / 3f);
                 float x = Mathf.Lerp(144f, 62f, progress);
-                float bob = progress < 1f ? Mathf.Abs(Mathf.Sin(walkTime * 8f)) * 1.2f : 0f;
-                var tex = IntroArt.Get("father");
-                var rect = ToScreen(x, 14f + bob, tex.width, tex.height);
-                if (progress < 1f) rect = new Rect(rect.xMax, rect.y, -rect.width, rect.height);
-                GUI.DrawTexture(rect, tex);
+                DrawPapa(x + 8f, 14f, flip: true, walking: progress > 0f && progress < 1f);
             }
 
             if (dark > 0f) Fill(0f, 0f, IntroArt.Width, IntroArt.Height, new Color(0.02f, 0.02f, 0.08f, dark));
@@ -337,15 +338,14 @@ namespace TwoMoons
                 Draw(IntroArt.Get(i == 0 ? "moonRed" : "moonGold"), x, y);
             }
             // Die Figur wächst heran.
-            float size = Mathf.Lerp(12f, 22f, Mathf.Clamp01(t / 6f));
-            DrawPlayer(80f - size / 2f, 2f, size);
+            DrawPlayer(80f, 2f, Mathf.Lerp(20f, AdultSize, Mathf.Clamp01(t / 6f)));
         }
 
         internal void DrawKitchen(float t)
         {
             Draw(IntroArt.Get("kitchen"), 0f, 0f);
-            DrawPlayer(30f, 10f, 22f);
-            Draw(IntroArt.Get("father"), 124f, 10f);
+            DrawPlayer(38f, 10f);
+            DrawPapa(132f, 10f, flip: true);
             Draw(IntroArt.Get("cake"), 75f, 30f);
             // Kerzenflammen flackern
             for (int i = 0; i < 3; i++)
@@ -357,8 +357,8 @@ namespace TwoMoons
             if (LineIndex >= 1)
             {
                 float k = LineIndex >= 2 ? Mathf.Clamp01(LineTime / 1.5f) : 0f;
-                float x = Mathf.Lerp(120f, 76f, k);
-                float y = Mathf.Lerp(30f, 58f, k) + Mathf.Sin(t * 2f) * 1f;
+                float x = Mathf.Lerp(112f, 76f, k);
+                float y = Mathf.Lerp(24f, 58f, k) + Mathf.Sin(t * 2f) * 1f;
                 Draw(IntroArt.Get("key"), x, y);
                 if (k >= 1f)
                 {
@@ -373,9 +373,8 @@ namespace TwoMoons
         {
             Draw(IntroArt.Get("shopFront"), 0f, 0f);
             float progress = Mathf.Clamp01(t / 3f);
-            float bob = progress < 1f ? Mathf.Abs(Mathf.Sin(t * 8f)) : 0f;
-            Draw(IntroArt.Get("father"), Mathf.Lerp(-20f, 118f, progress), 6f + bob);
-            DrawPlayer(Mathf.Lerp(-40f, 96f, progress), 6f + bob, 22f, flip: progress >= 1f);
+            DrawPapa(Mathf.Lerp(-12f, 126f, progress), 6f, flip: progress >= 1f, walking: progress < 1f);
+            DrawPlayer(Mathf.Lerp(-38f, 100f, progress), 6f, walking: progress < 1f);
             // Ein Vogel fliegt vorbei.
             float bird = Mathf.Repeat(t * 25f, 260f) - 50f;
             Fill(bird, 82f + Mathf.Sin(t * 3f) * 2f, 3f, 1f, new Color(0.2f, 0.2f, 0.25f));
@@ -393,8 +392,8 @@ namespace TwoMoons
                 float y = Mathf.Repeat(i * 11f + t * (2f + i % 3), 70f);
                 Fill(x, y, 1f, 1f, new Color(1f, 0.95f, 0.8f, 0.6f));
             }
-            Draw(IntroArt.Get("father"), 30f, 4f);
-            DrawPlayer(48f, 4f, 22f);
+            DrawPapa(34f, 4f);
+            DrawPlayer(60f, 4f, flip: true);
 
             // Beim letzten Satz leuchtet der Name über allem auf.
             if (IsLastLine)
@@ -418,11 +417,17 @@ namespace TwoMoons
             Fill(28f, 74f, 4f, 3f, new Color(1f, 0.9f, 0.6f, flicker));
             Fill(29f, 77f, 2f, 13f, new Color(0.15f, 0.12f, 0.12f));
 
-            DrawPlayer(22f, 30f, 20f);
-            // Handy am Ohr bzw. in der Hand
+            // Hinter der Theke: Figur zeichnen, dann die Theke aus dem Hintergrund noch einmal davor.
+            DrawPlayer(30f, 31f);
+            var shop = IntroArt.Get("shopEmpty");
+            GUI.color = new Color(0.42f, 0.38f, 0.36f, 1f);
+            GUI.DrawTextureWithTexCoords(ToScreen(10f, 30f, 40f, 15f), shop,
+                new Rect(10f / shop.width, 30f / shop.height, 40f / shop.width, 15f / shop.height));
+            GUI.color = Color.white;
+            // Das Handy liegt auf der Theke und vibriert.
             float buzz = phoneCall ? 0f : Mathf.Sin(t * 30f) * 0.4f * (LineIndex == 0 ? 1f : 0f);
-            Fill(37f + buzz, 41f, 2f, 3f, new Color(0.2f, 0.2f, 0.25f));
-            Fill(37.5f + buzz, 42f, 1f, 1.5f, new Color(0.5f, 0.8f, 1f));
+            Fill(39f + buzz, 45f, 5f, 1f, new Color(0.2f, 0.2f, 0.25f));
+            Fill(39.5f + buzz, 46f, 4f, 0.5f, new Color(0.5f, 0.8f, 1f));
 
             if (!phoneCall || LineIndex < 2) return;
 
@@ -434,11 +439,8 @@ namespace TwoMoons
             Fill(98f, 36f, 52f, 8f, new Color(0.45f, 0.32f, 0.22f, appear));
             Fill(104f, 44f, 22f, 14f, new Color(0.45f, 0.18f, 0.16f, appear));
             Fill(136f, 44f, 6f, 20f, new Color(0.95f, 0.85f, 0.6f, 0.35f * appear));
-            var father = IntroArt.Get("father");
             float cough = LineIndex == 5 ? Mathf.Abs(Mathf.Sin(LineTime * 9f)) * Mathf.Clamp01(2f - LineTime) : 0f;
-            GUI.color = new Color(1f, 1f, 1f, appear);
-            GUI.DrawTexture(ToScreen(107f, 44f - cough, father.width, father.height), father);
-            GUI.color = Color.white;
+            DrawPapa(115f, 39f - cough, tint: new Color(1f, 1f, 1f, appear));
         }
 
         /// <summary>Die Ladenfront bei Nacht: Zum ersten Mal brennt wieder Licht, über der Tür steht „TwoMoons“.</summary>
@@ -460,34 +462,16 @@ namespace TwoMoons
             DrawShopSign();
 
             // Papa auf der anderen Straßenseite (vorne im Bild)
-            var father = IntroArt.Get("father");
             if (papaClose)
             {
                 float walk = Mathf.Clamp01((t - 3f) / 6f);
-                float x = Mathf.Lerp(124f, 175f, walk);
-                float bob = walk > 0f && walk < 1f ? Mathf.Abs(Mathf.Sin(t * 6f)) : 0f;
-                var rect = ToScreen(x, -6f + bob, father.width * 1.6f, father.height * 1.6f);
-                if (walk > 0f) rect = new Rect(rect.xMax, rect.y, -rect.width, rect.height);
-                GUI.color = new Color(0.55f, 0.55f, 0.7f, 1f);
-                GUI.DrawTexture(rect, father);
-                GUI.color = Color.white;
+                DrawPapa(Mathf.Lerp(136f, 187f, walk), -6f, PapaSize * 1.35f, flip: walk <= 0f, walking: walk > 0f,
+                    tint: new Color(0.55f, 0.55f, 0.7f, 1f));
             }
             else
             {
-                GUI.color = new Color(0.45f, 0.45f, 0.6f, 1f);
-                GUI.DrawTexture(ToScreen(130f, -2f, father.width * 1.3f, father.height * 1.3f), father);
-                GUI.color = Color.white;
+                DrawPapa(140f, -2f, PapaSize * 1.1f, flip: true, tint: new Color(0.45f, 0.45f, 0.6f, 1f));
             }
-        }
-
-        /// <summary>Kleine Figur aus dem Spiel (Kunde, Papa …) auf der Leinwand.</summary>
-        void DrawFigure(string sprite, float x, float y, float size, bool flip = false, float alpha = 1f)
-        {
-            var rect = ToScreen(x, y, size, size);
-            if (flip) rect = new Rect(rect.xMax, rect.y, -rect.width, rect.height);
-            GUI.color = new Color(1f, 1f, 1f, alpha);
-            UiKit.DrawSprite(Art.Get(sprite), rect);
-            GUI.color = Color.white;
         }
 
         /// <summary>Ein Brief auf dem Tresen, im Licht der Lampe. Optional mit den zwei gezeichneten Monden.</summary>
@@ -525,19 +509,18 @@ namespace TwoMoons
             {
                 float phase = Mathf.Repeat(t * 0.08f + i * 0.27f, 1f);
                 float x = Mathf.Lerp(150f, 50f, phase);
-                float bob = Mathf.Abs(Mathf.Sin(t * 7f + i)) * 0.8f;
-                DrawFigure($"customer{i % 3 + 1}", x, 4f + bob, 18f, flip: true);
+                DrawFigure(Guests[i], x + 9f, 4f, 35f, flip: true, walking: true);
+            }
+            if (papaAtRegister)
+            {
+                float wave = LineIndex >= 1 ? Mathf.Sin(t * 5f) * 0.6f : 0f;
+                DrawPapa(20f, 6f + Mathf.Abs(wave));
             }
             // Theke mit Kasse
             Fill(6f, 4f, 40f, 16f, new Color(0.4f, 0.26f, 0.18f));
             Fill(6f, 18f, 40f, 3f, new Color(0.55f, 0.38f, 0.25f));
             Fill(30f, 21f, 9f, 6f, new Color(0.25f, 0.25f, 0.3f));
-            if (papaAtRegister)
-            {
-                float wave = LineIndex >= 1 ? Mathf.Sin(t * 5f) * 0.6f : 0f;
-                Draw(IntroArt.Get("father"), 14f, 14f + Mathf.Abs(wave));
-            }
-            DrawPlayer(48f, 4f, 20f, flip: true);
+            DrawPlayer(58f, 4f, flip: true);
         }
 
         /// <summary>Das Stadtturnier: volle Tische, Banner, Papa in der ersten Reihe.</summary>
@@ -556,18 +539,18 @@ namespace TwoMoons
             for (int table = 0; table < 2; table++)
             {
                 float x = 34f + table * 56f;
-                Fill(x, 24f, 36f, 10f, new Color(0.2f, 0.45f, 0.3f));
-                Fill(x, 22f, 36f, 2f, new Color(0.35f, 0.22f, 0.15f));
                 for (int seat = 0; seat < 3; seat++)
                 {
                     float bob = Mathf.Abs(Mathf.Sin(t * 3f + seat + table * 2f)) * 0.6f;
-                    DrawFigure($"customer{(seat + table) % 3 + 1}", x + seat * 12f, 30f + bob, 14f);
+                    DrawFigure(Guests[seat + table * 3], x + 6f + seat * 12f, 22f + bob, 32f, flip: seat == 2);
                 }
+                Fill(x, 24f, 36f, 10f, new Color(0.2f, 0.45f, 0.3f));
+                Fill(x, 22f, 36f, 2f, new Color(0.35f, 0.22f, 0.15f));
             }
             // Zuschauer und Papa vorne
-            for (int i = 0; i < 6; i++) DrawFigure($"customer{i % 3 + 1}", 8f + i * 24f, -2f, 18f, alpha: 0.85f);
-            Draw(IntroArt.Get("father"), 66f, -6f);
-            DrawPlayer(88f, 0f, 20f, flip: true);
+            for (int i = 0; i < 6; i++) DrawFigure(Guests[7 - i], (i < 3 ? 10f : 52f) + i * 20f, -12f, 35f);
+            DrawPapa(72f, -8f);
+            DrawPlayer(91f, -8f, flip: true);
         }
 
         /// <summary>Die legendäre Karte erscheint im Licht der zwei Monde.</summary>
@@ -605,8 +588,8 @@ namespace TwoMoons
             float glow = 0.85f + 0.15f * Mathf.Sin(t * 1.5f);
             Fill(36f, 22f, 44f, 34f, new Color(1f, 0.8f, 0.45f, 0.85f * glow));
             DrawShopSign();
-            Draw(IntroArt.Get("father"), 98f, 2f);
-            DrawPlayer(82f, 2f, 22f);
+            DrawPapa(112f, 2f, flip: true);
+            DrawPlayer(88f, 2f);
             if (IsLastLine)
             {
                 float a = Mathf.Clamp01(LineTime / 2f);

@@ -122,7 +122,7 @@ namespace TwoMoons
                 GUILayout.BeginHorizontal(UiKit.Panel, GUILayout.Height(80f));
 
                 var iconRect = GUILayoutUtility.GetRect(64f, 64f, GUILayout.Width(64f), GUILayout.Height(64f));
-                if (data != null) UiKit.DrawSprite(Art.Get($"player{data.figure + 1}"), iconRect);
+                if (data != null) FigureArt.Draw($"player{data.figure + 1}", iconRect);
 
                 GUILayout.BeginVertical();
                 GUILayout.Label($"Platz {i + 1}", UiKit.Hint);
@@ -207,7 +207,7 @@ namespace TwoMoons
 
         void DrawCharacterSelect(float width)
         {
-            UiKit.BeginWindow(UiKit.Centered(width, 520f, 400f), 20f);
+            UiKit.BeginWindow(UiKit.Centered(width, 520f, 470f), 20f);
 
             GUILayout.Label($"Neues Spiel – Platz {Game.CurrentSlot + 1}", UiKit.Title);
             GUILayout.Label("Ein TCG-Laden, ein Traum – und zwei Monde.", UiKit.Text);
@@ -223,9 +223,9 @@ namespace TwoMoons
             {
                 bool selected = figure == i;
                 GUI.color = selected ? Color.white : UiKit.Dimmed;
-                if (UiKit.Button(GUIContent.none, UiKit.ButtonStyle, GUILayout.Width(110f), GUILayout.Height(110f))) figure = i;
+                if (UiKit.Button(GUIContent.none, UiKit.ButtonStyle, GUILayout.Width(110f), GUILayout.Height(182f))) figure = i;
                 var buttonRect = GUILayoutUtility.GetLastRect();
-                UiKit.DrawSprite(Art.Get($"player{i + 1}"), new Rect(buttonRect.x + 15f, buttonRect.y + 10f, 80f, 80f));
+                FigureArt.Draw($"player{i + 1}", new Rect(buttonRect.center.x - 75f, buttonRect.y + 6f, 150f, 150f));
                 if (selected) GUI.Label(new Rect(buttonRect.x, buttonRect.yMax - 22f, buttonRect.width, 20f), "ausgewählt", UiKit.Hint);
                 GUI.color = Color.white;
                 GUILayout.Space(10f);

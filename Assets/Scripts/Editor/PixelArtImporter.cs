@@ -46,6 +46,15 @@ namespace TwoMoons.EditorTools
             }
             if (!importer.importSettingsMissing) return;
 
+            // Bilder der 3D-Figuren werden stark verkleinert gezeigt: weich und mit Verkleinerungsstufen.
+            if (assetPath.StartsWith(ArtFolder + "Figures/"))
+            {
+                importer.npotScale = TextureImporterNPOTScale.None;
+                importer.alphaIsTransparency = true;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                return;
+            }
+
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Single;
             if (!assetPath.StartsWith(SpriteFolder)) importer.spritePixelsPerUnit = Art.PixelsPerUnit;
