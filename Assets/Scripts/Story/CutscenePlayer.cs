@@ -31,6 +31,7 @@ namespace TwoMoons
         Rect canvas;
         float pixel;
         Texture2D white;
+        FilmPlayer film;
 
         static GameManager Game => GameManager.Instance;
 
@@ -63,11 +64,22 @@ namespace TwoMoons
             lineIndex = 0;
             sceneStart = lineStart = Time.unscaledTime;
             fadeOutStart = -1f;
+            if (film == null) film = new FilmPlayer(gameObject);
+        }
+
+        /// <summary>Einstellung zum Satz; nach dem letzten Satz einer Szene die erste der nächsten.</summary>
+        string ShotAt(int scene, int line)
+        {
+            if (scene < cutscene.Scenes.Length && line >= cutscene.Scenes[scene].Shots.Length) (scene, line) = (scene + 1, 0);
+            return scene < cutscene.Scenes.Length ? string.Format(cutscene.Scenes[scene].Shots[line], Game.Figure + 1) : null;
         }
 
         void Update()
         {
             if (!IsPlaying) return;
+
+            if (titleCardChapter > 0) film.Show("himmel", null);
+            else film.Show(ShotAt(sceneIndex, lineIndex), ShotAt(sceneIndex, lineIndex + 1));
 
             if (GameInput.ConsumeCancel())
             {
@@ -120,6 +132,7 @@ namespace TwoMoons
 
         void Finish()
         {
+            film.Stop();
             var done = onDone;
             cutscene = null;
             titleCardChapter = 0;
@@ -150,7 +163,8 @@ namespace TwoMoons
             GUI.BeginGroup(outer);
             canvas = new Rect(0f, 0f, w, h);
             float t = Time.unscaledTime - sceneStart;
-            if (titleCardChapter > 0) DrawTitleCard(t);
+            if (!film.Failed) DrawFilm(t);
+            else if (titleCardChapter > 0) DrawTitleCard(t);
             else cutscene.Scenes[sceneIndex].Draw(this, t);
             GUI.EndGroup();
             canvas = outer;
@@ -179,6 +193,15 @@ namespace TwoMoons
                 SoundManager.Play(Sfx.UiClick);
                 Finish();
             }
+        }
+
+        void DrawFilm(float t)
+        {
+            if (film.Texture == null) return;  // lädt noch: schwarz
+            // Ganz langsame Kamerafahrt, damit auch ruhige Einstellungen leben.
+            float size = titleCardChapter > 0 ? 1f : 1f - 0.06f * (1f - Mathf.Exp(-film.ShotTime / 12f));
+            GUI.DrawTextureWithTexCoords(canvas, film.Texture, new Rect((1f - size) / 2f, (1f - size) * 0.6f, size, size));
+            if (titleCardChapter == 0) cutscene.Scenes[sceneIndex].Overlay?.Invoke(this, t);
         }
 
         void DrawTextBox(float width)
@@ -567,10 +590,15 @@ namespace TwoMoons
             Fill(56f, 6f, 48f, 78f, new Color(1f, 0.9f, 0.5f, 0.12f + 0.08f * glow));
             Fill(62f, 10f, 36f, 70f, new Color(1f, 0.9f, 0.5f, 0.12f + 0.08f * glow));
 
+            DrawLegendCard(t, 46f, 1f);
+        }
+
+        internal void DrawLegendCard(float t, float centerY, float size)
+        {
             float appear = Mathf.Clamp01((t - 0.8f) / 1.5f);
-            float scale = Mathf.Lerp(0.6f, 1f, appear);
+            float scale = Mathf.Lerp(0.6f, 1f, appear) * size;
             float w = 42f * scale, h = 56f * scale;
-            var rect = ToScreen(80f - w / 2f, 46f - h / 2f + Mathf.Sin(t * 1.5f) * 1.5f, w, h);
+            var rect = ToScreen(80f - w / 2f, centerY - h / 2f + Mathf.Sin(t * 1.5f) * 1.5f, w, h);
             GUI.color = new Color(1f, 1f, 1f, appear);
             CardUI.Draw(rect, CardDatabase.TwoMoons);
             GUI.color = Color.white;

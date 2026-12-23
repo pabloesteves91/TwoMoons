@@ -5,6 +5,11 @@ namespace TwoMoons
     /// <summary>Eine Szene: was gezeichnet wird und welche Sätze dazu kommen.</summary>
     public class CutsceneScene
     {
+        /// <summary>Je Satz die Einstellung des Zwischenfilms (Datei in StreamingAssets/Film); {0} = Nummer der Spielfigur.</summary>
+        public string[] Shots;
+        /// <summary>Wird über den Film gezeichnet.</summary>
+        public System.Action<CutscenePlayer, float> Overlay;
+        /// <summary>Gemalte Szene, falls der Film nicht abspielbar ist.</summary>
         public System.Action<CutscenePlayer, float> Draw;
         /// <summary>Sprecher (null = Erzähler) und Text. {0} wird durch den Namen ersetzt.</summary>
         public (string speaker, string text)[] Lines;
@@ -39,6 +44,7 @@ namespace TwoMoons
         {
             new CutsceneScene
             {
+                Shots = new[] { "zimmer", "wach_{0}", "traum" },
                 Draw = (c, t) => c.DrawBedroom(t, thought: true, father: false, doorOpen: 0f, dark: 0f),
                 Lines = new[]
                 {
@@ -49,6 +55,7 @@ namespace TwoMoons
             },
             new CutsceneScene
             {
+                Shots = new[] { "tuer", "tuer", "geschichte_{0}" },
                 Draw = (c, t) => c.DrawBedroom(t + 20f, thought: false, father: true, doorOpen: Mathf.Clamp01(t / 1.2f), dark: 0f, walkTime: t - 1f),
                 Lines = new[]
                 {
@@ -59,6 +66,7 @@ namespace TwoMoons
             },
             new CutsceneScene
             {
+                Shots = new[] { "himmel", "himmel", "geschichte_{0}", "wach_{0}", "geschichte_{0}" },
                 Draw = (c, t) => c.DrawBedroom(t + 40f, thought: false, father: true, doorOpen: 1f, dark: c.IsLastLine ? Mathf.Clamp01(c.LineTime / 3f) * 0.6f : 0f, walkTime: 99f),
                 Lines = new[]
                 {
@@ -71,6 +79,7 @@ namespace TwoMoons
             },
             new CutsceneScene
             {
+                Shots = new[] { "jahre_{0}", "jahre_{0}" },
                 Draw = (c, t) => c.DrawYearsPass(t),
                 Lines = new[]
                 {
@@ -80,6 +89,7 @@ namespace TwoMoons
             },
             new CutsceneScene
             {
+                Shots = new[] { "geburtstag_{0}", "geburtstag_{0}", "schluessel", "papa_muede" },
                 Draw = (c, t) => c.DrawKitchen(t),
                 Lines = new[]
                 {
@@ -91,6 +101,7 @@ namespace TwoMoons
             },
             new CutsceneScene
             {
+                Shots = new[] { "laden_alt_{0}", "papa_laden", "laden_alt_{0}", "papa_laden" },
                 Draw = (c, t) => c.DrawShopFront(t),
                 Lines = new[]
                 {
@@ -102,6 +113,7 @@ namespace TwoMoons
             },
             new CutsceneScene
             {
+                Shots = new[] { "laden_leer_{0}", "laden_leer_{0}", "laden_leer_{0}", "himmel" },
                 Draw = (c, t) => c.DrawShopEmpty(t),
                 Lines = new[]
                 {
@@ -118,6 +130,7 @@ namespace TwoMoons
         {
             new CutsceneScene
             {
+                Shots = new[] { "abend_{0}", "abend_{0}", "telefon", "abend_{0}", "telefon", "husten", "abend_{0}", "telefon" },
                 Draw = (c, t) => c.DrawShopNight(t, phoneCall: true),
                 Lines = new[]
                 {
@@ -138,6 +151,7 @@ namespace TwoMoons
         {
             new CutsceneScene
             {
+                Shots = new[] { "abend_{0}", "abend_{0}", "abend_{0}", "abend_{0}" },
                 Draw = (c, t) => c.DrawShopNight(t, phoneCall: false),
                 Lines = new[]
                 {
@@ -154,6 +168,7 @@ namespace TwoMoons
         {
             new CutsceneScene
             {
+                Shots = new[] { "brief", "brief", "brief", "brief", "abend_{0}" },
                 Draw = (c, t) => c.DrawLetter(t, moons: false),
                 Lines = new[]
                 {
@@ -171,6 +186,7 @@ namespace TwoMoons
         {
             new CutsceneScene
             {
+                Shots = new[] { "abend_{0}", "abend_{0}", "telefon", "abend_{0}", "telefon", "husten" },
                 Draw = (c, t) => c.DrawShopNight(t, phoneCall: true),
                 Lines = new[]
                 {
@@ -189,6 +205,7 @@ namespace TwoMoons
         {
             new CutsceneScene
             {
+                Shots = new[] { "notizbuch", "notizbuch", "notizbuch", "notizbuch", "abend_{0}" },
                 Draw = (c, t) => c.DrawLetter(t, moons: true),
                 Lines = new[]
                 {
@@ -206,6 +223,7 @@ namespace TwoMoons
         {
             new CutsceneScene
             {
+                Shots = new[] { "abend_{0}", "abend_{0}", "telefon", "abend_{0}", "telefon", "telefon", "abend_{0}" },
                 Draw = (c, t) => c.DrawShopNight(t, phoneCall: true),
                 Lines = new[]
                 {
@@ -225,6 +243,7 @@ namespace TwoMoons
         {
             new CutsceneScene
             {
+                Shots = new[] { "kasse_{0}", "kasse_{0}", "kasse_{0}", "kasse_{0}" },
                 Draw = (c, t) => c.DrawShopBusy(t, papaAtRegister: true),
                 Lines = new[]
                 {
@@ -241,6 +260,7 @@ namespace TwoMoons
         {
             new CutsceneScene
             {
+                Shots = new[] { "einladung", "einladung", "einladung", "abend_{0}", "telefon" },
                 Draw = (c, t) => c.DrawLetter(t, moons: true),
                 Lines = new[]
                 {
@@ -258,6 +278,7 @@ namespace TwoMoons
         {
             new CutsceneScene
             {
+                Shots = new[] { "turnier_{0}", "turnier_{0}", "kaestchen", "kaestchen", "kaestchen" },
                 Draw = (c, t) => c.DrawCityTournament(t),
                 Lines = new[]
                 {
@@ -270,6 +291,8 @@ namespace TwoMoons
             },
             new CutsceneScene
             {
+                Shots = new[] { "legende", "legende", "legende", "legende" },
+                Overlay = (c, t) => c.DrawLegendCard(t, 60f, 0.8f),
                 Draw = (c, t) => c.DrawLegendCard(t),
                 Lines = new[]
                 {
@@ -281,6 +304,7 @@ namespace TwoMoons
             },
             new CutsceneScene
             {
+                Shots = new[] { "finale_{0}", "finale_{0}", "finale_{0}", "finale_{0}", "finale_{0}" },
                 Draw = (c, t) => c.DrawFinaleNight(t),
                 Lines = new[]
                 {
@@ -314,6 +338,7 @@ namespace TwoMoons
         {
             new CutsceneScene
             {
+                Shots = new[] { "licht", "licht", "licht" },
                 Draw = (c, t) => c.DrawShopFrontNight(t, papaClose: false),
                 Lines = new[]
                 {
@@ -324,6 +349,7 @@ namespace TwoMoons
             },
             new CutsceneScene
             {
+                Shots = new[] { "papa_nacht", "heimweg" },
                 Draw = (c, t) => c.DrawShopFrontNight(t, papaClose: true),
                 Lines = new[]
                 {
@@ -333,6 +359,7 @@ namespace TwoMoons
             },
             new CutsceneScene
             {
+                Shots = new[] { "abend_{0}", "telefon", "abend_{0}" },
                 Draw = (c, t) => c.DrawShopNight(t, phoneCall: false),
                 Lines = new[]
                 {
