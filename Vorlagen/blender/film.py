@@ -500,9 +500,15 @@ def frame_player(scene, root):
     bpy.context.view_layer.update()
     corners = [root.matrix_world @ f.Vector((x, y, z)) for x in (-0.65, 0.65) for y in (-0.65, 0.65) for z in (-0.12, 2.35)]
     points = [world_to_camera_view(scene, scene.camera, c) for c in corners]
-    limit = lambda v: min(1.0, max(0.0, v))  # noqa: E731
-    scene.render.border_min_x, scene.render.border_max_x = limit(min(p.x for p in points)), limit(max(p.x for p in points))
-    scene.render.border_min_y, scene.render.border_max_y = limit(min(p.y for p in points)), limit(max(p.y for p in points))
+
+    def span(values):
+        # Steht die Figur (fast) außerhalb des Bildes, bleibt ein schmaler Streifen: Leere Ausschnitte lehnt Blender ab.
+        low, high = min(max(min(values), 0), 0.94), max(min(max(values), 1), 0.06)
+        return low, max(high, low + 0.06)
+
+    render = scene.render
+    render.border_min_x, render.border_max_x = span([p.x for p in points])
+    render.border_min_y, render.border_max_y = span([p.y for p in points])
 
 
 def main():
