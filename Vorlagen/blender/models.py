@@ -496,16 +496,35 @@ def cardIcon():
     return m
 
 
+def slab_case(m, frame, trim, plate):
+    """Versiegelte Hülle für bewertete Karten. Kartenbild und Notenschild setzt das Spiel ein (Models3D.CreateSlabFaces)."""
+    for x in (-0.094, 0.094):
+        m.box((x, 0, 0.157), (0.014, 0.034, 0.314), frame, bevel=0.004)
+    for z, h in ((0.007, 0.014), (0.242, 0.01), (0.307, 0.014)):
+        m.box((0, 0, z), (0.19, 0.033, h), frame, bevel=0.003)
+    if trim:
+        for x in (-0.0855, 0.0855):
+            m.box((x, 0, 0.157), (0.003, 0.0365, 0.288), trim, bevel=0)
+        for z in (0.0155, 0.2985):
+            m.box((0, 0, z), (0.171, 0.0365, 0.003), trim, bevel=0)
+    m.box((0, 0, 0.274), (0.172, 0.013, 0.052), plate, bevel=0)
+    m.box((0, 0, 0.126), (0.157, 0.008, 0.212), "navy", bevel=0)
+    m.ball((-0.018, -0.003, 0.14), 0.03, "orange", scale=(1, 0.12, 1), detail=2)
+    m.ball((0.024, -0.004, 0.113), 0.025, "gold", scale=(1, 0.12, 1), detail=2)
+    for y in (-0.0145, 0.0145):
+        m.box((0, y, 0.157), (0.18, 0.002, 0.3), "glass", bevel=0)
+    return m
+
+
 @model
 def slabIcon():
-    m = Model("slabIcon")
-    m.box((0, 0.012, 0.16), (0.2, 0.012, 0.31), "white", bevel=0.004)
-    m.box((0, 0, 0.275), (0.17, 0.02, 0.05), "gold", bevel=0.003)
-    m.box((0, 0, 0.13), (0.15, 0.012, 0.21), "navy", bevel=0)
-    m.ball((-0.018, -0.006, 0.145), 0.03, "orange", scale=(1, 0.12, 1), detail=2)
-    m.ball((0.024, -0.008, 0.118), 0.025, "gold", scale=(1, 0.12, 1), detail=2)
-    m.box((0, -0.018, 0.16), (0.2, 0.006, 0.31), "glass", bevel=0)
-    return m
+    return slab_case(Model("slabIcon"), "white", None, "gold")
+
+
+@model
+def slabBlack():
+    """BSA 10 Black Label: schwarze Hülle mit Goldrand."""
+    return slab_case(Model("slabBlack"), "black", "gold", "black")
 
 
 # ---------- Kartons und Müll ----------

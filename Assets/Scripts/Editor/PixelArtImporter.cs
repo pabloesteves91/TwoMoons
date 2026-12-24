@@ -46,9 +46,9 @@ namespace TwoMoons.EditorTools
             }
             if (!importer.importSettingsMissing) return;
 
-            // Bilder der 3D-Figuren, Katzenfell, Druckbilder der Packs und Produktfotos werden stark verkleinert gezeigt: weich und mit Verkleinerungsstufen.
+            // Bilder der 3D-Figuren, Katzenfell, Notenschilder, Druckbilder der Packs und Produktfotos werden stark verkleinert gezeigt: weich und mit Verkleinerungsstufen.
             if (assetPath.StartsWith(ArtFolder + "Figures/") || assetPath.StartsWith(ArtFolder + "Packs/") ||
-                assetPath.StartsWith(ArtFolder + "Shop/") || assetPath.EndsWith("/catFur.png"))
+                assetPath.StartsWith(ArtFolder + "Shop/") || assetPath.EndsWith("/catFur.png") || assetPath.EndsWith("/slabLabels.png"))
             {
                 importer.npotScale = TextureImporterNPOTScale.None;
                 importer.alphaIsTransparency = true;

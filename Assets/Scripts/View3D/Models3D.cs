@@ -141,15 +141,35 @@ namespace TwoMoons
             return CreateMeshObject(name, vertices, uvs, normals, triangles, Textured(sprite.texture), parent);
         }
 
-        /// <summary>Vorderseite einer Karte mit ihrem Bild, passend auf das Modell cardIcon bzw. slabIcon.</summary>
-        public static GameObject CreateCardFace(CardDef card, bool slab, Transform parent)
+        /// <summary>Vorderseite einer Karte mit ihrem Bild, passend auf das Modell cardIcon.</summary>
+        public static void CreateCardFace(CardDef card, Transform parent) =>
+            CreateFace(CardArt.Get(card), 0.08f, 0.016f, 0.244f, 0.0135f, 0f, 1f, parent);
+
+        /// <summary>Modell der Hülle: Die BSA 10 Black Label ist schwarz mit Goldrand.</summary>
+        public static string SlabKey(int grade) => grade >= Grading.BlackLabel ? "slabBlack" : "slabIcon";
+
+        /// <summary>Karte und Notenschild in der Hülle, vorne und hinten; hinten steht keine Note.</summary>
+        public static void CreateSlabFaces(CardDef card, int grade, Transform parent)
         {
-            float half = slab ? 0.072f : 0.08f, bottom = slab ? 0.028f : 0.016f, top = slab ? 0.232f : 0.244f, z = slab ? 0.0135f : 0.0135f;
-            // Modell-Koordinaten: +Z ist vorne, von vorne gesehen zeigt -X nach rechts.
-            var vertices = new List<Vector3> { new Vector3(half, bottom, z), new Vector3(half, top, z), new Vector3(-half, top, z), new Vector3(-half, bottom, z) };
-            var uvs = new List<Vector2> { Vector2.zero, Vector2.up, Vector2.one, Vector2.right };
-            var normals = new List<Vector3> { Vector3.forward, Vector3.forward, Vector3.forward, Vector3.forward };
-            return CreateMeshObject("Kartenbild", vertices, uvs, normals, new List<int> { 0, 1, 2, 0, 2, 3 }, Textured(CardArt.Get(card)), parent);
+            CreateFace(CardArt.Get(card), 0.0765f, 0.024f, 0.228f, 0.0085f, 0f, 1f, parent);
+            CreateFace(CardArt.Back, 0.0765f, 0.024f, 0.228f, -0.0085f, 0f, 1f, parent);
+            // slabLabels: 12 Reihen, von unten: ohne Note, 1 bis 10, Black Label.
+            var labels = Resources.Load<Texture2D>(Folder + "slabLabels");
+            if (labels == null) return;
+            CreateFace(labels, 0.084f, 0.2495f, 0.2985f, 0.0085f, grade / 12f, (grade + 1) / 12f, parent);
+            CreateFace(labels, 0.084f, 0.2495f, 0.2985f, -0.0085f, 0f, 1f / 12f, parent);
+        }
+
+        /// <summary>Stehendes Bild in Modell-Koordinaten; bei negativem <paramref name="z"/> schaut es nach hinten.</summary>
+        static void CreateFace(Texture texture, float half, float bottom, float top, float z, float vMin, float vMax, Transform parent)
+        {
+            // +Z ist vorne, von vorne gesehen zeigt -X nach rechts.
+            float left = z > 0f ? half : -half;
+            var normal = z > 0f ? Vector3.forward : Vector3.back;
+            CreateMeshObject("Bild",
+                new List<Vector3> { new Vector3(left, bottom, z), new Vector3(left, top, z), new Vector3(-left, top, z), new Vector3(-left, bottom, z) },
+                new List<Vector2> { new Vector2(0f, vMin), new Vector2(0f, vMax), new Vector2(1f, vMax), new Vector2(1f, vMin) },
+                new List<Vector3> { normal, normal, normal, normal }, new List<int> { 0, 1, 2, 0, 2, 3 }, Textured(texture), parent);
         }
 
         static GameObject CreateMeshObject(string name, List<Vector3> vertices, List<Vector2> uvs, List<Vector3> normals, List<int> triangles,

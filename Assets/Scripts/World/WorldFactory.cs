@@ -188,7 +188,7 @@ namespace TwoMoons
                 icons[i] = CreateSprite("Karte", "cardIcon", ShopGrid.CellToWorld(cell) + offset, 1 + i, go.transform);
                 icons[i].transform.localScale = Vector3.one * (premium ? 0.3f : 0.4f);
                 float spacing = premium ? 0.205f : 0.36f;
-                View3D.Of(icons[i]).SetSlots(premium ? 1.05f : 1.35f, 32f,
+                View3D.Of(icons[i]).SetSlots(premium ? 1.05f : 1.1f, 32f,
                     new Vector3((i % columns - (columns - 1) / 2f) * spacing, -0.13f, i / columns == 0 ? 0.86f : 0.46f));
             }
             go.GetComponent<YSort>().Collect();

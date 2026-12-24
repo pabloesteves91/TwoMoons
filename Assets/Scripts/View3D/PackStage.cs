@@ -6,11 +6,10 @@ namespace TwoMoons
     /// Bühne fürs Pack-Öffnen, weit weg vom Laden: Das Pack dreht sich, die Folie reißt oben ab, die Karten kommen heraus
     /// und die erste dreht sich um. Eine eigene Kamera filmt das in ein Bild, das CardScreensUI über das Spiel legt.
     /// </summary>
-    public class PackStage : MonoBehaviour
+    public class PackStage : Stage3D
     {
         /// <summary>So viele Menü-Pixel ist eine Einheit auf der Bühne breit (Karte: 0,84 × 1,12 = 216 × 288).</summary>
         const float PixelsPerUnit = 216f / 0.84f;
-        const float FieldOfView = 20f;
         /// <summary>Mitte der aufgedeckten Karte im Menü, siehe CardScreensUI.DrawPack.</summary>
         const float CardY = (UiKit.VirtualHeight / 2f - 214f) / PixelsPerUnit;
         const float PackY = 0.16f;
@@ -22,8 +21,6 @@ namespace TwoMoons
         const float TearEnd = 0.85f, PullStart = 0.95f, PullEnd = 1.6f, FlipStart = 1.55f;
         public const float Duration = 2.05f;
 
-        Camera cam;
-        RenderTexture picture;
         Transform pack, strip;
         PackMesh.Part bodyPart, stripPart;
         Mesh bodyMesh, stripMesh;
@@ -49,18 +46,7 @@ namespace TwoMoons
 
         void Build(Texture cover, Texture face)
         {
-            var lens = new GameObject("Kamera");
-            lens.transform.SetParent(transform, false);
-            float distance = UiKit.VirtualHeight / PixelsPerUnit / 2f / Mathf.Tan(FieldOfView / 2f * Mathf.Deg2Rad);
-            lens.transform.localPosition = new Vector3(0f, 0f, -distance);
-            cam = lens.AddComponent<Camera>();
-            cam.fieldOfView = FieldOfView;
-            cam.nearClipPlane = 1f;
-            cam.farClipPlane = 20f;
-            cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = Color.clear;
-            cam.allowHDR = false; // sonst geht die Durchsichtigkeit verloren
-            cam.depth = -10f;
+            SetUpCamera(UiKit.VirtualHeight / PixelsPerUnit);
 
             foil = NewMaterial(cover, Color.white, 0.55f);
             var silver = NewMaterial(Texture2D.whiteTexture, new Color(0.78f, 0.8f, 0.86f), 0.6f);
@@ -192,33 +178,9 @@ namespace TwoMoons
             mesh.RecalculateBounds();
         }
 
-        /// <summary>Bild der Bühne über den ganzen Bildschirm.</summary>
-        public void Draw(float width)
+        protected override void OnDestroy()
         {
-            // Doppelt so groß filmen und verkleinert zeigen glättet die Kanten.
-            float scale = Mathf.Min(2f, 2160f / Screen.height);
-            int w = Mathf.Max(1, Mathf.RoundToInt(Screen.width * scale)), h = Mathf.Max(1, Mathf.RoundToInt(Screen.height * scale));
-            if (picture == null || picture.width != w || picture.height != h)
-            {
-                ReleasePicture();
-                picture = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32) { filterMode = FilterMode.Bilinear };
-                cam.targetTexture = picture;
-                return; // im nächsten Bild ist es gefilmt
-            }
-            GUI.DrawTexture(new Rect(0f, 0f, width, UiKit.VirtualHeight), picture, ScaleMode.StretchToFill, true);
-        }
-
-        void ReleasePicture()
-        {
-            if (picture == null) return;
-            cam.targetTexture = null;
-            picture.Release();
-            Destroy(picture);
-        }
-
-        void OnDestroy()
-        {
-            ReleasePicture();
+            base.OnDestroy();
             foreach (var renderer in GetComponentsInChildren<MeshRenderer>(true))
                 foreach (var material in renderer.sharedMaterials) Destroy(material);
             foreach (var filter in GetComponentsInChildren<MeshFilter>(true)) Destroy(filter.sharedMesh);

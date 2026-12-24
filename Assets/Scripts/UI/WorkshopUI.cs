@@ -105,12 +105,40 @@ namespace TwoMoons
 
         /// <summary>Die große Enthüllung: welche Note hat die Karte bekommen?</summary>
         float revealTime;
+        bool celebrated;
+        SlabStage stage;
+        Slab stagedSlab;
 
-        /// <summary>Note enthüllen: Sounds und (bei Black Label) die große Animation starten.</summary>
-        void Reveal(Slab slab)
+        /// <summary>Sekunden seit dem Klick auf „Enthüllen!“, negativ = noch verdeckt.</summary>
+        float SinceReveal => stagedSlab.Revealed ? Time.unscaledTime - revealTime : -1f;
+
+        void Update()
         {
-            slab.Revealed = true;
-            revealTime = Time.unscaledTime;
+            if (stagedSlab != Game.GradeReveal)
+            {
+                CloseStage();
+                stagedSlab = Game.GradeReveal;
+                if (stagedSlab != null) stage = SlabStage.Create(stagedSlab);
+            }
+            if (stage == null) return;
+            stage.Pose(SinceReveal);
+            if (celebrated || SinceReveal < SlabStage.SpinSeconds) return;
+            celebrated = true;
+            Celebrate(stagedSlab);
+        }
+
+        void CloseStage()
+        {
+            if (stage != null) Destroy(stage.gameObject);
+            stage = null;
+            celebrated = false;
+        }
+
+        void OnDestroy() => CloseStage();
+
+        /// <summary>Sounds, sobald die Note zu sehen ist.</summary>
+        static void Celebrate(Slab slab)
+        {
             bool blackLabel = slab.grade >= Grading.BlackLabel;
             if (blackLabel || slab.grade >= 10) SoundManager.Play(blackLabel || slab.Card.Rarity == Rarity.Ultra ? Sfx.Fanfare : Sfx.ShinyCard);
             else SoundManager.Play(slab.grade >= 8 ? Sfx.RareCard : Sfx.CardFlip);
@@ -120,38 +148,40 @@ namespace TwoMoons
         void DrawGradeReveal(float width)
         {
             var slab = Game.GradeReveal;
+            if (stage == null || slab != stagedSlab) return; // die Bühne steht ab dem nächsten Bild
             var card = slab.Card;
             bool blackLabel = slab.grade >= Grading.BlackLabel;
-            float t = slab.Revealed ? Time.unscaledTime - revealTime : 0f;
-            var window = UiKit.Centered(width, 420f, 440f);
+            // Erst wenn sich die Hülle zur Note gedreht hat, wird gefeiert.
+            float t = SinceReveal - SlabStage.SpinSeconds;
+            var window = UiKit.Centered(width, 420f, 480f);
 
             // Black Label: Bildschirm blitzt auf, dann goldene Strahlen hinter dem Fenster.
-            if (slab.Revealed && blackLabel) DrawBlackLabelBackdrop(width, window, t);
+            if (t >= 0f && blackLabel) DrawBlackLabelBackdrop(width, window, t);
 
             UiKit.BeginWindow(window);
             GUILayout.Label("Grading-Ergebnis", UiKit.Title.WithAlignment(TextAnchor.MiddleCenter));
-            var area = GUILayoutUtility.GetRect(380f, 260f);
-            var slabRect = new Rect(area.center.x - 90f, area.y, 180f, 250f);
+            var area = GUILayoutUtility.GetRect(380f, 300f);
+            var slabRect = new Rect(area.center.x - 90f, area.center.y - 141f, 180f, 282f);
+            // Aufploppen: kurz größer, dann normal (bei Black Label länger und kräftiger).
+            float pop = t < 0f ? 0f : blackLabel ? 0.18f * Mathf.Exp(-t * 3f) * Mathf.Cos(t * 14f) : 0.1f * Mathf.Exp(-t * 6f);
+            stage.SetSize(1f + pop);
+            float height = slabRect.height * SlabStage.PictureHeight;
+            if (t >= 0f && blackLabel) DrawSparkles(slabRect, t);
+            stage.Draw(new Rect(area.center.x - height / 2f, area.center.y - height / 2f, height, height));
 
-            if (!slab.Revealed)
+            if (t < 0f)
             {
-                // Verdeckt: leichtes Wackeln macht neugierig.
-                float wobble = Mathf.Sin(Time.unscaledTime * 6f) * 2f;
-                CardUI.DrawHiddenSlab(new Rect(slabRect.x + wobble, slabRect.y, slabRect.width, slabRect.height));
-                GUILayout.Label("Die Note ist noch verdeckt …", UiKit.Title.WithFontSize(20).WithAlignment(TextAnchor.MiddleCenter));
+                GUILayout.Label(slab.Revealed ? "…" : "Die Note ist noch verdeckt …", UiKit.Title.WithFontSize(20).WithAlignment(TextAnchor.MiddleCenter));
                 GUILayout.FlexibleSpace();
-                if (UiKit.Button("Enthüllen!", GUILayout.Height(38f))) Reveal(slab);
+                if (!slab.Revealed && UiKit.Button("Enthüllen!", GUILayout.Height(38f)))
+                {
+                    slab.Revealed = true;
+                    revealTime = Time.unscaledTime;
+                    SoundManager.Play(Sfx.Pickup);
+                }
                 UiKit.EndWindow();
                 return;
             }
-
-            // Aufploppen: kurz größer, dann normal (bei Black Label länger und kräftiger).
-            float pop = blackLabel ? 1f + 0.25f * Mathf.Exp(-t * 3f) * Mathf.Cos(t * 14f) : 1f + 0.12f * Mathf.Exp(-t * 6f);
-            var popped = new Rect(slabRect.center.x - slabRect.width * pop / 2f, slabRect.center.y - slabRect.height * pop / 2f,
-                slabRect.width * pop, slabRect.height * pop);
-            if (blackLabel) DrawSparkles(popped, t);
-            CardUI.DrawSlab(popped, card, slab.grade);
-            if (blackLabel) DrawShineSweep(popped, t);
 
             GUI.color = blackLabel ? Color.Lerp(UiKit.Gold, Color.white, 0.5f + 0.5f * Mathf.Sin(t * 8f))
                 : slab.grade >= 10 ? UiKit.Gold : slab.grade >= 8 ? UiKit.Good : Color.white;
@@ -196,19 +226,6 @@ namespace TwoMoons
                 float size = 3f + 5f * Mathf.Sin(phase * Mathf.PI);
                 UiKit.DrawRect(new Rect(p.x - size / 2f, p.y - size / 2f, size, size), new Color(1f, 0.9f, 0.4f, Mathf.Sin(phase * Mathf.PI)));
             }
-        }
-
-        /// <summary>Ein heller Glanz-Streifen wandert über die schwarze Hülle.</summary>
-        static void DrawShineSweep(Rect rect, float t)
-        {
-            float x = Mathf.Repeat(t * 0.6f, 1.6f) - 0.3f;
-            if (x < 0f || x > 1f) return;
-            GUI.BeginGroup(rect);
-            var matrix = GUI.matrix;
-            GUIUtility.RotateAroundPivot(20f, new Vector2(rect.width * x, rect.height / 2f));
-            UiKit.DrawRect(new Rect(rect.width * x - 8f, -rect.height, 16f, rect.height * 3f), new Color(1f, 1f, 1f, 0.35f));
-            GUI.matrix = matrix;
-            GUI.EndGroup();
         }
 
         void DrawPrinter(float width)

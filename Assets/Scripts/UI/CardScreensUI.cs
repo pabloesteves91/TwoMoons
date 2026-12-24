@@ -129,12 +129,12 @@ namespace TwoMoons
             {
                 if (tearTime >= 0f)
                 {
-                    stage?.Draw(width);
+                    if (stage != null) stage.Draw(new Rect(0f, 0f, width, UiKit.VirtualHeight));
                     return;
                 }
                 var product = Game.OpenedPackProduct ?? Catalog.MonsteraPack;
                 GUI.Label(new Rect(0f, 24f, width, 36f), product.Name, UiKit.BigTitle);
-                if (stage != null) stage.Draw(width);
+                if (stage != null) stage.Draw(new Rect(0f, 0f, width, UiKit.VirtualHeight));
                 else UiKit.DrawSprite(Art.Get(product.SpriteKey), new Rect(center.x - 20f, center.y, center.width + 40f, center.height + 40f));
                 GUI.Label(new Rect(0f, center.yMax + 124f, width, 24f), "Klicken oder [Leertaste] zum Aufreißen", UiKit.Hint);
                 return;

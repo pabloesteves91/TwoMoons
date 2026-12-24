@@ -32,6 +32,8 @@ namespace TwoMoons
         float slotScale = 1f;
         float slotTilt;
         CardDef card;
+        /// <summary>Note der Karte, 0 = nicht bewertet.</summary>
+        int grade;
         bool cardChanged;
 
         // Zufälliges Aussehen für Kunden, bleibt bis zum Verlassen des Ladens gleich
@@ -98,10 +100,11 @@ namespace TwoMoons
         }
 
         /// <summary>Echtes Kartenbild auf der Karte zeigen (Vitrine).</summary>
-        public void SetCard(CardDef value)
+        public void SetCard(CardDef value, int newGrade)
         {
-            if (card == value) return;
+            if (card == value && grade == newGrade) return;
             card = value;
+            grade = newGrade;
             cardChanged = true;
         }
 
@@ -136,6 +139,7 @@ namespace TwoMoons
             if (key == null) return null;
             // Die vordere Wand ist niedrig, damit man in den Laden sieht.
             if (key == "wall" && transform.position.y < 2f) return "wallLow";
+            if (key == "slabIcon") return Models3D.SlabKey(grade);
             if (key == "police" && variant % 2 == 1) return "police2";
             if (!key.StartsWith("customer")) return key;
             if (customer != null && customer.IsRobber) return "robber";
@@ -197,7 +201,8 @@ namespace TwoMoons
                     model.localPosition = new Vector3(-slots[i].x, slots[i].z, -slots[i].y);
                     model.localRotation = Quaternion.Euler(-slotTilt, 0f, 0f) * model.localRotation;
                     model.localScale *= slotScale;
-                    if (card != null) Models3D.CreateCardFace(card, key == "slabIcon", model);
+                    if (card != null && grade > 0) Models3D.CreateSlabFaces(card, grade, model);
+                    else if (card != null) Models3D.CreateCardFace(card, model);
                 }
             }
             holder.rotation = Models3D.Facing(facing);
