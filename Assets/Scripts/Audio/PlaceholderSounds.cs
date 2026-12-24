@@ -153,6 +153,11 @@ namespace TwoMoons
                     s.Note(0.2f, 0.2f, Midi(76), Wave.Triangle, 0.4f);
                     s.Note(0.4f, 0.5f, Midi(72), Wave.Triangle, 0.4f);
                     break;
+                case Sfx.Tear: // Folie reißt: viele kurze Knisterer, die heller werden
+                    s = new Synth(0.9f);
+                    for (int i = 0; i < 26; i++)
+                        s.Note(0.05f + i * 0.029f, 0.05f, 2200f + i * 150f, Wave.Noise, i % 3 == 0 ? 0.24f : 0.13f);
+                    break;
                 case Sfx.CardFlip:
                     s = new Synth(0.12f);
                     s.Note(0f, 0.1f, 3000f, Wave.Noise, 0.12f, 6000f);

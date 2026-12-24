@@ -13,6 +13,12 @@ namespace TwoMoons
         float lastRevealTime;
         int packOpenedFrame;
         List<CardDef> currentPack;
+        /// <summary>3D-Bühne fürs Aufreißen; null, wenn es kein Druckbild gibt.</summary>
+        PackStage stage;
+        float packShownTime;
+        float tearTime = -1f;
+        /// <summary>So lange zählt ein weiterer Klick nicht, damit ein Doppelklick das Aufreißen nicht überspringt.</summary>
+        const float TearLockSeconds = 0.4f;
 
         int selectedCard = -1;
         TcgGame collectionGame = TcgGame.Monstera;
@@ -32,6 +38,10 @@ namespace TwoMoons
                 currentPack = pack;
                 revealIndex = -1;
                 packOpenedFrame = Time.frameCount;
+                packShownTime = Time.unscaledTime;
+                tearTime = -1f;
+                CloseStage();
+                if (pack != null) stage = PackStage.Create(Game.OpenedPackProduct ?? Catalog.MonsteraPack, pack[0]);
             }
             if (pack == null)
             {
@@ -39,9 +49,42 @@ namespace TwoMoons
                 return;
             }
 
+            if (stage != null)
+            {
+                UpdateStage();
+                return;
+            }
             if (revealIndex < pack.Count && Time.frameCount != packOpenedFrame && GameInput.ConfirmPressed) Reveal();
             if (revealIndex >= pack.Count && GameInput.ConsumeCancel()) Game.ClosePack();
         }
+
+        /// <summary>Erster Klick reißt das Pack auf, ein weiterer überspringt den Rest.</summary>
+        void UpdateStage()
+        {
+            float sinceTear = tearTime < 0f ? -1f : Time.unscaledTime - tearTime;
+            bool confirmed = Time.frameCount != packOpenedFrame && GameInput.ConfirmPressed;
+            if (sinceTear >= PackStage.Duration || (confirmed && sinceTear > TearLockSeconds))
+            {
+                CloseStage();
+                Reveal();
+                return;
+            }
+            if (confirmed && tearTime < 0f)
+            {
+                tearTime = Time.unscaledTime;
+                sinceTear = 0f;
+                SoundManager.Play(Sfx.Tear);
+            }
+            stage.Pose(Time.unscaledTime - packShownTime, sinceTear);
+        }
+
+        void CloseStage()
+        {
+            if (stage != null) Destroy(stage.gameObject);
+            stage = null;
+        }
+
+        void OnDestroy() => CloseStage();
 
         void Reveal()
         {
@@ -83,10 +126,16 @@ namespace TwoMoons
 
             if (revealIndex < 0)
             {
+                if (tearTime >= 0f)
+                {
+                    stage?.Draw(width);
+                    return;
+                }
                 var product = Game.OpenedPackProduct ?? Catalog.MonsteraPack;
                 GUI.Label(new Rect(0f, 24f, width, 36f), product.Name, UiKit.BigTitle);
-                UiKit.DrawSprite(Art.Get(product.SpriteKey), new Rect(center.x - 20f, center.y, center.width + 40f, center.height + 40f));
-                GUI.Label(new Rect(0f, center.yMax + 60f, width, 24f), "Klicken oder [Leertaste] zum Aufreißen", UiKit.Hint);
+                if (stage != null) stage.Draw(width);
+                else UiKit.DrawSprite(Art.Get(product.SpriteKey), new Rect(center.x - 20f, center.y, center.width + 40f, center.height + 40f));
+                GUI.Label(new Rect(0f, center.yMax + 124f, width, 24f), "Klicken oder [Leertaste] zum Aufreißen", UiKit.Hint);
                 return;
             }
 
