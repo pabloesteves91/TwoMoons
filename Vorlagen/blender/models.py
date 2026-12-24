@@ -804,8 +804,8 @@ def evidenceMarker():
 
 @model
 def policeCar():
-    """Fährt nach +X."""
-    return house.into(Model("policeCar"), "car/police", (0, 0, 0), 90, (0.62, 0.65, 0.68), {
+    """Fährt nach −X: Der Wagen kommt immer von rechts (PoliceScene)."""
+    return house.into(Model("policeCar"), "car/police", (0, 0, 0), -90, (0.62, 0.65, 0.68), {
         "window": "navy", "grey": "white", "cream": "white", "blue": "signalBlue", "red": "signalRed", "orange": "signalRed", "yellow": "lamp", "gold": "lamp"})
 
 
