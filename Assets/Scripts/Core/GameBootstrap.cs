@@ -184,6 +184,7 @@ namespace TwoMoons
             WorldFactory.CreateSolid("Computer", "computer", ShopGrid.ComputerCell, root).AddComponent<Computer>();
             WorldFactory.CreateSolid("Pack-Tisch", "packTable", ShopGrid.PackTableCell, root).AddComponent<PackTable>();
             WorldFactory.CreateSolid("Müllcontainer", "container", ShopGrid.ContainerCell, root).AddComponent<TrashContainer>();
+            WorldFactory.CreateSolid("Briefkasten", "mailbox", ShopGrid.MailboxCell, root).AddComponent<Mailbox>();
 
             CreateStoreSign(root);
         }

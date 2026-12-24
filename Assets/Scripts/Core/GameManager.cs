@@ -163,6 +163,7 @@ namespace TwoMoons
 
         public readonly Reviews Reviews = new Reviews();
         public readonly Regulars Regulars = new Regulars();
+        public readonly OnlineShop Online = new OnlineShop();
         const int HistoryDays = 14;
         /// <summary>Die letzten abgeschlossenen Tage für die Statistik.</summary>
         public readonly List<DayRecord> History = new List<DayRecord>();
@@ -566,6 +567,7 @@ namespace TwoMoons
             if (Phase == GamePhase.Open)
             {
                 DayTime += Time.deltaTime;
+                Online.Tick(Time.deltaTime);
                 if (DayTime >= DayLengthSeconds)
                 {
                     Phase = GamePhase.Closing;
@@ -711,6 +713,7 @@ namespace TwoMoons
             if (data.today != null) Today = data.today;
             Reviews.All.AddRange(data.reviews);
             Regulars.Load(data);
+            Online.Listings.AddRange(data.onlineListings.FindAll(l => l.Card != null));
             History.AddRange(data.history);
             foreach (var item in data.sold) SoldUnits[(ProductId)item.type] = item.count;
             SoldCards = data.cardsSold;
@@ -831,6 +834,7 @@ namespace TwoMoons
             }
             data.reviews.AddRange(Reviews.All);
             Regulars.Save(data);
+            data.onlineListings.AddRange(Online.Listings);
             data.history.AddRange(History);
             foreach (var pair in SoldUnits) data.sold.Add(new SavedCount { type = (int)pair.Key, count = pair.Value });
             data.cardsSold = SoldCards;
@@ -1253,6 +1257,7 @@ namespace TwoMoons
 
             Tournament.OnNewDay();
             Regulars.OnNewDay(Day);
+            Online.OnNewDay(Day);
             ReturnStolenGoods();
             AuctionLots = Auction.IsAuctionDay(Day) ? Auction.CreateLots() : new List<AuctionLot>();
             if (AuctionLots.Count > 0)

@@ -89,6 +89,7 @@ namespace TwoMoons
             if (box == null) return Stock > 0 ? $"1× {Product.Name} herausnehmen ({Stock}/{Capacity})" : $"{Label}: leer";
             if (box.Product.Category == ProductCategory.Promo) return "Turnier-Packs gehören zum Turnier-Counter";
             if (box.Product.Category == ProductCategory.Supply) return "Filament gehört in den 3D-Drucker";
+            if (box.Product.Category == ProductCategory.Mail) return "Päckchen gehören in den Briefkasten vor der Tür";
             if (!Fits(box.Product.Category)) return $"{box.Product.Name} gehört in: {LabelFor(box.Product.Category)}";
             if (Stock >= Capacity) return $"{Label} ist voll";
             if (!Mixed && Product != null && Product != box.Product) return $"Hier liegt schon {Product.Name}";

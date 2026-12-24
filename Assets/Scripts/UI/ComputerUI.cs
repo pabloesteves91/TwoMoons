@@ -6,7 +6,7 @@ namespace TwoMoons
 {
     /// <summary>
     /// Der Computer als Internet-Browser, gezeichnet genau auf den Bildschirm im Laden (siehe Computer und CameraFit).
-    /// Jeder Tab ist eine eigene Seite; Kritiken und Statistik stehen in ComputerReports.cs.
+    /// Jeder Tab ist eine eigene Seite; Kritiken und Statistik stehen in ComputerReports.cs, der Online-Shop in ComputerShop.cs.
     /// </summary>
     public partial class ComputerUI
     {
@@ -16,13 +16,14 @@ namespace TwoMoons
             public Color Color;
         }
 
-        const int Goods = 0, Furnishing = 1, Prices = 2, Critics = 3, Stats = 4, Team = 5, Level = 6, Talents = 7;
+        const int Goods = 0, Furnishing = 1, Prices = 2, Online = 3, Critics = 4, Stats = 5, Team = 6, Level = 7, Talents = 8;
 
         static readonly Site[] Sites =
         {
             new Site { Tab = "Ware", Host = "boosterbude.moon", Path = "/grosshandel", Name = "BoosterBude", Slogan = "Großhandel für Kartenläden · Lieferung sofort an den Eingang", Color = new Color(0.4f, 0.24f, 0.66f) },
             new Site { Tab = "Einrichtung", Host = "moebelmond.moon", Path = "/laden", Name = "MöbelMond", Slogan = "Lieferung sofort · mit [B] aufstellen · Deko macht den Laden gemütlicher", Color = new Color(0.08f, 0.47f, 0.45f) },
             new Site { Tab = "Preise", Host = "meinladen.moon", Path = "/preise", Name = "Preise & Aktionen", Slogan = "Teurer als der Marktwert schreckt Kunden ab, günstiger bringt mehr Verkäufe und Ruf", Color = new Color(0.16f, 0.45f, 0.24f) },
+            new Site { Tab = "Online", Host = "kartenkiste.moon", Path = "/dein-shop", Name = "KartenKiste", Slogan = "Karten online verkaufen · am Pack-Tisch einpacken · ab in den Briefkasten vor der Tür", Color = new Color(0.62f, 0.16f, 0.4f) },
             new Site { Tab = "Kritiken", Host = "sternenblick.moon", Path = "/twomoons", Name = "Sternenblick", Slogan = "Was Kunden über deinen Laden schreiben", Color = new Color(0.6f, 0.36f, 0.02f) },
             new Site { Tab = "Statistik", Host = "meinladen.moon", Path = "/statistik", Name = "Laden-Statistik", Slogan = "Einnahmen, Gewinn und was sich am besten verkauft", Color = new Color(0.2f, 0.27f, 0.42f) },
             new Site { Tab = "Team", Host = "jobfuchs.moon", Path = "/bewerbungen", Name = "JobFuchs", Slogan = "Hier findet dein Laden Verstärkung", Color = new Color(0.76f, 0.36f, 0.08f) },
@@ -91,6 +92,7 @@ namespace TwoMoons
                 case Goods: DrawGoods(); break;
                 case Furnishing: DrawFurnishing(); break;
                 case Prices: DrawPrices(); break;
+                case Online: DrawOnline(); break;
                 case Critics: DrawCritics(); break;
                 case Stats: DrawStats(); break;
                 case Team: DrawTeam(); break;
@@ -407,7 +409,7 @@ namespace TwoMoons
             foreach (var product in Catalog.Products)
             {
                 if (product.MinLevel > Game.StoreLevel || product.Category == ProductCategory.Promo ||
-                    product.Category == ProductCategory.Supply || product.Category == ProductCategory.Trash) continue;
+                    product.Category == ProductCategory.Supply || product.Category == ProductCategory.Trash || product.Category == ProductCategory.Mail) continue;
                 int price = Game.GetPrice(product);
 
                 GUILayout.BeginHorizontal(card);

@@ -5,10 +5,10 @@ namespace TwoMoons
 
     /// <summary>Neue Waren immer hinten anhängen – die Nummern stehen in Spielständen.</summary>
     public enum ProductId { MonsteraPack, SpellforgePack, Sleeves, Binder, Playmat, TournamentPack, SoulClashPack, Soda, EnergyDrink,
-        Filament, PrintSmall, PrintMedium, PrintLarge, TrashBag, Wrappers, IslandSettlers, DragonKeep, StarTraders }
+        Filament, PrintSmall, PrintMedium, PrintLarge, TrashBag, Wrappers, IslandSettlers, DragonKeep, StarTraders, Parcel }
 
     /// <summary>Wo eine Ware im Laden steht: Packs ins Regal, Zubehör in den Zubehör-Ständer.</summary>
-    public enum ProductCategory { Pack, Accessory, Promo, Drink, Supply, Print, Trash, BoardGame }
+    public enum ProductCategory { Pack, Accessory, Promo, Drink, Supply, Print, Trash, BoardGame, Mail }
 
     public enum OrderKind { ProductBox, Furniture }
 
@@ -122,6 +122,12 @@ namespace TwoMoons
             Id = ProductId.Wrappers, Name = "Booster-Folien", SpriteKey = "wrappers", Category = ProductCategory.Trash, MinLevel = 2,
         };
 
+        /// <summary>Eingepackte Karte aus dem Online-Shop, kommt in den Briefkasten vor der Tür.</summary>
+        public static readonly Product Parcel = new Product
+        {
+            Id = ProductId.Parcel, Name = "Päckchen", SpriteKey = "parcel", Category = ProductCategory.Mail, MinLevel = 2,
+        };
+
         // Brettspiele (ab Level 2): stehen im normalen Regal, Kunden nehmen eins.
         public static readonly Product IslandSettlers = BoardGame(ProductId.IslandSettlers, "Inselsiedler", "boardGame1", 2000, 3500);
         public static readonly Product DragonKeep = BoardGame(ProductId.DragonKeep, "Drachenburg", "boardGame2", 2500, 4200);
@@ -141,7 +147,7 @@ namespace TwoMoons
         public static readonly Product[] Products =
         {
             MonsteraPack, SpellforgePack, Sleeves, Binder, Playmat, TournamentPack, SoulClashPack, Soda, EnergyDrink,
-            Filament, PrintSmall, PrintMedium, PrintLarge, TrashBag, Wrappers, IslandSettlers, DragonKeep, StarTraders,
+            Filament, PrintSmall, PrintMedium, PrintLarge, TrashBag, Wrappers, IslandSettlers, DragonKeep, StarTraders, Parcel,
         };
 
         /// <summary>Tab „Ware“ am Computer.</summary>

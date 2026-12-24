@@ -477,6 +477,15 @@ namespace TwoMoons
                     Rect(5, 10, 6, 3, new Color32(200, 170, 110, 255));
                     Rect(6, 11, 4, 1, new Color32(90, 60, 40, 255));
                     break;
+                case "parcel":
+                    Rect(2, 3, 12, 9, new Color32(207, 156, 98, 255));
+                    Rect(7, 3, 2, 9, new Color32(138, 91, 196, 255));
+                    break;
+                case "mailbox":
+                    Rect(6, 0, 4, 6, new Color32(138, 144, 158, 255));
+                    Rect(3, 6, 10, 9, new Color32(248, 217, 90, 255));
+                    Rect(5, 11, 6, 1, new Color32(42, 39, 48, 255));
+                    break;
                 case "trashBag":
                     Circle(8, 6, 5, new Color32(40, 40, 45, 255));
                     Rect(7, 11, 2, 3, new Color32(40, 40, 45, 255));

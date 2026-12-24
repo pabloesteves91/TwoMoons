@@ -222,6 +222,7 @@ namespace TwoMoons
         public int[] fulfilledWishes;
         public int regularVisitor = -1;
         public int regularMinute = -1;
+        public List<Listing> onlineListings = new List<Listing>();
         public long savedAtTicks;
 
         public DateTime SavedAt => new DateTime(savedAtTicks);
