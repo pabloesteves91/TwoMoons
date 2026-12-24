@@ -191,6 +191,10 @@ namespace TwoMoons
         public Customer SellerOffer;
         /// <summary>Stammkunde an der Kasse, der einen Kartenwunsch hat.</summary>
         public Customer WishOffer;
+        /// <summary>Laufendes Kartenduell am Spieltisch.</summary>
+        public Duel Duel { get; private set; }
+        /// <summary>Man schaut an der Kasse durch die Augen der Figur ([F]); das Spiel läuft dabei weiter.</summary>
+        public bool RegisterView;
         /// <summary>Laufender Überfall (Verhandlungsfenster offen), sonst null.</summary>
         public Robbery CurrentRobbery;
         /// <summary>Uhrzeit des heutigen Überfalls (-1 = keiner).</summary>
@@ -258,13 +262,13 @@ namespace TwoMoons
             DialogLines != null || ComputerOpen || PauseOpen || BuildMode ||
             CollectionOpen || OpenShowcase != null || OpenedPack != null || LevelUpShown > 0 || CutscenePlaying || PrizeCounterOpen ||
             OpenPrinter != null || SellerOffer != null || OpenGrading != null || GradeReveal != null || TutorialAsking || StorageOpen ||
-            CurrentRobbery != null || WishOffer != null;
+            CurrentRobbery != null || WishOffer != null || Duel != null;
 
         /// <summary>Menüs, die das Spiel anhalten.</summary>
         bool Paused =>
             DialogLines != null || ComputerOpen || PauseOpen || CollectionOpen || OpenShowcase != null || OpenedPack != null ||
             LevelUpShown > 0 || CutscenePlaying || PrizeCounterOpen || OpenPrinter != null || SellerOffer != null ||
-            OpenGrading != null || GradeReveal != null || TutorialAsking || StorageOpen || CurrentRobbery != null || WishOffer != null;
+            OpenGrading != null || GradeReveal != null || TutorialAsking || StorageOpen || CurrentRobbery != null || WishOffer != null || Duel != null;
 
         public int ToPlace(Furniture furniture) => toPlace.TryGetValue(furniture, out int count) ? count : 0;
 
@@ -465,6 +469,38 @@ namespace TwoMoons
             Cutscenes.Play(cutscene, then);
         }
 
+        // ---------- Kartenduell ----------
+
+        public void StartDuel(Customer guest)
+        {
+            guest.Name ??= Reviews.RandomName();
+            Duel = Duel.Create(guest, guest.Couch.Cell, Collection, StoreLevel);
+            SoundManager.Play(Sfx.CardFlip);
+        }
+
+        /// <summary>Nach der letzten Runde oder beim Aufgeben. Verlieren kostet nichts.</summary>
+        public void EndDuel()
+        {
+            var duel = Duel;
+            Duel = null;
+            bool won = duel.Over && duel.Won;
+            if (duel.Over)
+            {
+                ChangeReputation(won ? 2 : 1);
+                AddXp(won ? 25 : 10);
+            }
+            if (won)
+            {
+                // Eine der drei besten Karten aus einem Pack, das es hier schon zu kaufen gibt.
+                var packs = Array.FindAll(Catalog.Products, p => p.Category == ProductCategory.Pack && p.MinLevel <= StoreLevel);
+                var card = CardDatabase.RollPack(packs[UnityEngine.Random.Range(0, packs.Length)].Game)[UnityEngine.Random.Range(7, 10)];
+                Collection.Add(card.Id);
+                SoundManager.Play(card.Rarity == Rarity.Ultra ? Sfx.ShinyCard : Sfx.RareCard);
+                ShowToast($"{duel.Guest.Name} schenkt dir {card.Name} ({CardDatabase.RarityName(card.Rarity)}). Ruf +2", 6f);
+            }
+            duel.Guest.DuelFinished(won, duel.Over);
+        }
+
         // ---------- Ladenkatze ----------
 
         const string CatStory = "ladenkatze";
@@ -570,6 +606,14 @@ namespace TwoMoons
                     OpenGrading = null;
                     GradeReveal = null;
                 }
+            }
+            else if (Duel != null)
+            {
+                if (GameInput.ConsumeCancel()) EndDuel();
+            }
+            else if (RegisterView && !InputLocked && GameInput.ConsumeCancel())
+            {
+                RegisterView = false;
             }
             else if (ComputerOpen)
             {

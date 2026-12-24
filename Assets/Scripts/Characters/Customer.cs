@@ -24,6 +24,8 @@ namespace TwoMoons
 
         /// <summary>Anteil der Kunden, die nach dem Bezahlen noch eine Runde auf der Couch zocken.</summary>
         const float CouchChance = 0.35f;
+        /// <summary>Anteil der Käufer, die am freien Spieltisch auf ein Kartenduell warten, und wie lange.</summary>
+        const float DuelChance = 0.3f, DuelSeconds = 40f;
         /// <summary>Anteil der Pack-Käufer, die sich an einen Tisch setzen, ihre Booster öffnen und tauschen.</summary>
         const float TableChance = 0.45f;
         /// <summary>So oft lässt ein Kunde seine Folien einfach auf dem Tisch liegen.</summary>
@@ -119,6 +121,9 @@ namespace TwoMoons
         /// <summary>Sitzt gerade auf dieser Couch (für „Couch frei?“).</summary>
         public DecoItem Couch { get; private set; }
         bool hasGamed;
+
+        /// <summary>Wartet am Spieltisch auf ein Kartenduell.</summary>
+        public bool WantsDuel => state == State.Gaming && Couch != null && Couch.Type == Furniture.GameTable;
 
         bool Arrived => path == null || pathIndex >= path.Count;
 
@@ -384,6 +389,16 @@ namespace TwoMoons
 
                 case State.ToCouch:
                     if (!Arrived) break;
+                    if (Couch.Type == Furniture.GameTable)
+                    {
+                        spriteRenderer.flipX = Couch.Cell.x < CurrentCell.x;
+                        state = State.Gaming;
+                        timer = DuelSeconds;
+                        Say("Lust auf ein Duell?", DuelSeconds);
+                        gameObject.AddComponent<DuelInvite>().Init(this);
+                        Game.HintOnce("erstesDuell", "Am Spieltisch wartet jemand auf ein Kartenduell! Geh hin und drück [E]. Gewinnst du, bekommst du eine Karte.");
+                        break;
+                    }
                     // Auf Couch oder Stuhl setzen (am Arcade-Automaten davor stehen bleiben).
                     if (Couch.Type == Furniture.Couch || Couch.Type == Furniture.Chair)
                         transform.position = ShopGrid.CellToWorld(DecoCell(Couch)) + new Vector3(0f, 0.1f, 0f);
@@ -402,7 +417,7 @@ namespace TwoMoons
                 case State.Gaming:
                     timer -= Time.deltaTime;
                     if (Couch != null && Couch.Type == Furniture.Chair) TableTalk();
-                    else moodIcon.enabled = Mathf.Repeat(timer, 3f) < 1.5f;
+                    else if (!WantsDuel) moodIcon.enabled = Mathf.Repeat(timer, 3f) < 1.5f;
                     // Um 18 Uhr wird ausgeschaltet: dann ist Schluss mit Zocken.
                     if (timer > 0f && Game.Phase == GamePhase.Open) break;
                     FinishGaming();
@@ -593,12 +608,32 @@ namespace TwoMoons
             return free.Count > 0 ? free[Random.Range(0, free.Count)] : null;
         }
 
+        /// <summary>Spieltisch, an dem links und rechts Platz ist. Am Turniertag gehören die Tische dem Turnier.</summary>
+        static DecoItem FreeDuelTable()
+        {
+            if (Game.Tournament.IsTournamentDay || Game.Tournament.Busy) return null;
+            var free = Game.Decos.FindAll(d => d.Type == Furniture.GameTable && !d.InUse && d.GetComponent<GameTable>().Seats().Count == 2);
+            return free.Count > 0 ? free[Random.Range(0, free.Count)] : null;
+        }
+
+        public void DuelFinished(bool playerWon, bool played)
+        {
+            Say(playerWon ? "Stark gespielt!" : played ? "Gutes Spiel! Revanche?" : "Schade, schon aufgegeben?", 3f);
+            Leave(true, null, alreadyRewarded: true);
+        }
+
         /// <summary>Nach dem Zocken: glücklich, Ruf-Bonus, und gern noch ein Getränk.</summary>
         void FinishGaming()
         {
             var seat = Couch;
             Couch = null;
             moodIcon.enabled = false;
+            if (seat.Type == Furniture.GameTable)
+            {
+                Say("Na gut, dann bis bald!", 2.5f);
+                Leave(true, null, alreadyRewarded: true);
+                return;
+            }
             if (seat.Type == Furniture.Arcade) Game.RegisterArcade(Random.Range(2, 6));
             else transform.position = ShopGrid.CellToWorld(DecoCell(seat));
             Game.ChangeReputation(1);
@@ -679,6 +714,7 @@ namespace TwoMoons
             // Nach Ladenschluss setzt sich keiner mehr hin – Konsole und Automat sind aus.
             bool open = Game.Phase == GamePhase.Open;
             var couch = open && !hasGamed && boughtPacks && Random.value < TableChance ? FreeChair() : null;
+            if (couch == null) couch = open && !hasGamed && Random.value < DuelChance ? FreeDuelTable() : null;
             if (couch == null) couch = open && !hasGamed && Random.value < CouchChance ? FreeGamingSpot() : null;
             if (couch != null)
             {
@@ -689,7 +725,8 @@ namespace TwoMoons
                 hasGamed = true;
                 Couch = couch;
                 moodIcon.enabled = false;
-                if (WalkNextTo(couch.Cell))
+                var seats = couch.Type == Furniture.GameTable ? couch.GetComponent<GameTable>().Seats() : null;
+                if (seats != null ? WalkTo(seats[Random.Range(0, seats.Count)]) : WalkNextTo(couch.Cell))
                 {
                     state = State.ToCouch;
                     return;

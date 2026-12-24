@@ -73,6 +73,7 @@ namespace TwoMoons
                 "[Q] – Getragenes abstellen (Karton oder einzelnes Stück)",
                 "[B] – Bau-Modus: Möbel aufstellen (Linksklick), nochmal [B] wechselt das Möbelstück. Morgens: Möbel anklicken zum Verschieben, Maus drauf + [V] verkauft es für 80 % vom Kaufpreis (Inhalt kommt zurück)",
                 "Rechtsklick – im Bau-Modus abbrechen",
+                "[F] – hinter der Kasse: durch die Augen deiner Figur schauen. Nochmal [F] oder loslaufen beendet es.",
                 "[C] – Sammelbuch",
                 "[Tab] – Aufgabenliste auf- und zuklappen",
                 "[Esc] – Pause-Menü (Speichern, Einstellungen, Hilfe) bzw. Fenster schließen",
@@ -89,11 +90,12 @@ namespace TwoMoons
                 "Kunden nehmen Ware aus dem Regal und stellen sich an der Kasse an. Drück dort [E].",
                 "Das Gesicht über dem Kopf zeigt die Laune: froh → neutral → verärgert. Danach gehen sie (Ruf −1).",
                 "Ist ein Regal leer, schauen sie im nächsten. Ist alles leer, gehen sie.",
+                "Stammkunden kommen immer wieder und wünschen sich eine bestimmte Karte. Bring sie rechtzeitig, dann zahlen sie gut und der Ruf steigt (offene Wünsche: Computer → Kritiken).",
                 "Manchmal kleckert ein Kunde – Flecken mit [E] wegwischen, sonst werden alle ungeduldiger.",
                 "Ladendiebe: Wer „*pfeif*“ macht und ohne zu zahlen zur Tür schleicht, hat etwas eingesteckt. Hinlaufen und [E] drücken!",
                 "Überfall (ab Level 3, sehr selten): Der Gauner will Geld oder Ware. Nachgeben, einmal verhandeln oder – mit Alarmanlage – den Alarmknopf drücken. Danach kommt die Polizei, verhaftet den Gauner meistens (dann ist die Beute zurück, manchmal entkommt er), befragt die Zeugen und bleibt bis Ladenschluss. Am nächsten Morgen erst aufräumen, dann öffnen.");
             Section("Tagesereignisse (ab Tag 2)",
-                "Regentag – weniger Kunden, aber geduldiger.",
+                "Regentag – es regnet wirklich: weniger Kunden, aber geduldiger.",
                 "Schulschluss-Ansturm – 13 bis 15 Uhr kommen viel mehr Kunden.",
                 "Influencer-Besuch – gut bedienen bringt viel Ruf, sonst gibt es Ärger.",
                 "Großhändler-Aktion – alle Ware 20 % günstiger.",
@@ -113,6 +115,8 @@ namespace TwoMoons
                 "Einrichtung – Möbel und Deko. Alles kommt in einem Paket am Eingang: mit [E] auspacken, dann aufstellen. Ab Level 5 auch die Ladenerweiterung, ab Level 4 teure Laden-Upgrades (Kartenterminal, Kamera, größere Regale, Klimaanlage, Schaufenster).",
                 "Preise – Verkaufspreis jeder Ware einstellen.",
                 "Lagerraum (Einrichtung, 60 €) – Tür in der linken Wand. Kartons ohne Platz mit [E] hineinstellen, mit leeren Händen [E] zum Herausnehmen. Der Mitarbeiter holt dort auch Nachschub. Maus über die Tür zeigt den Bestand.",
+                "Online – Bestellungen aus dem Internet annehmen, am Pack-Tisch verpacken und das Paket draußen in den Briefkasten werfen.",
+                "Kritiken – was Kunden über den Laden schreiben. Statistik – Einnahmen und Ausgaben der letzten Tage.",
                 "Team – ab Level 3 einen Mitarbeiter einstellen (Kasse oder Regale), Lohn wird abends abgezogen.",
                 "Level – was jedes Store-Level freischaltet.",
                 "Talente – Fähigkeitspunkte einlösen (einer pro Level-Aufstieg).");
@@ -152,6 +156,12 @@ namespace TwoMoons
             Section("Spielecke",
                 "Couch + Fernseher + Konsole: Kunden zocken nach dem Kauf und holen sich danach gern ein Getränk.",
                 "Arcade-Automat (Level 6): Kunden spielen für 1 € pro Runde.");
+            Section("Kartenduell (mit Spieltisch, nicht am Turniertag)",
+                "Manchmal wartet nach dem Einkauf jemand am Spieltisch: mit [E] mitspielen. Du brauchst fünf verschiedene Karten im Sammelbuch.",
+                "Fünf Runden, jede Karte einmal, die höhere Stärke holt den Punkt. Angriff schlägt Magie, Magie schlägt Schild, Schild schlägt Angriff (+3). Oben steht, welche Art als Nächstes kommt.",
+                "Bei einem Sieg bekommst du eine Karte und Ruf +2. Verlieren kostet nichts, deine Karten behältst du immer.");
+            Section("Ladenkatze Luna",
+                "Sie streift durch den Laden, schläft gern auf Sitzsack oder Teppich und macht ihn gemütlicher. Mit [E] streicheln.");
             Section("3D-Drucker (ab Level 4)",
                 "Filament-Spulen hintragen, Modell wählen, fertige Figur abholen und ins Druck-Regal stellen.",
                 "Verheddert sich das Filament, mit [E] am Drucker beheben.");

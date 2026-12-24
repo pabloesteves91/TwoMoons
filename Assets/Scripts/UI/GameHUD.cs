@@ -54,7 +54,7 @@ namespace TwoMoons
             bool windowOpen = Game.CollectionOpen || Game.OpenShowcase != null || Game.OpenedPack != null ||
                               Game.PrizeCounterOpen || Game.OpenPrinter != null || Game.OpenGrading != null ||
                               Game.GradeReveal != null || Game.SellerOffer != null || Game.ComputerOpen || Game.PauseOpen ||
-                              Game.StorageOpen || Game.CurrentRobbery != null || Game.WishOffer != null;
+                              Game.StorageOpen || Game.CurrentRobbery != null || Game.WishOffer != null || Game.Duel != null;
             BigWindowOpen = windowOpen;
             if (!windowOpen)
             {
@@ -63,7 +63,7 @@ namespace TwoMoons
                 float questsBottom = DrawQuests(width);
                 DrawToasts(width, questsBottom + Margin);
                 DrawPrompt(width);
-                DrawHoverInfo();
+                if (!CameraFit.InFirstPerson) DrawHoverInfo();
             }
             else
             {
@@ -566,6 +566,8 @@ namespace TwoMoons
                     string promptText = focus.GetPrompt(player);
                     line = focus.CanInteract(player) ? $"[E] {promptText}" : promptText;
                 }
+                if (Game.RegisterView) line += "   [F] zurück";
+                else if (player.BehindRegister && focus == Game.Register) line += "   [F] Ich-Perspektive";
                 if (player.Carried != null)
                     line = (line != null ? line + "      " : "") + $"Trägst: {player.Carried.Amount}× {player.Carried.Product.Name}   [Q] abstellen";
                 else if (Game.TotalToPlace > 0 && line == null)

@@ -5,7 +5,7 @@ namespace TwoMoons
     /// <summary>
     /// Kamera wie bei den Sims: schräg von oben, der ganze Laden passt bei jeder Fenstergröße ins Bild.
     /// Mausrad = heranzoomen (folgt dann der Spielfigur), rechte Maustaste ziehen = drehen.
-    /// Am Computer fährt sie vor den Bildschirm (Ich-Perspektive) und danach wieder zurück.
+    /// An manchen Plätzen (siehe FirstPerson) fährt sie in die Ich-Perspektive und danach wieder zurück.
     /// </summary>
     [RequireComponent(typeof(Camera))]
     public class CameraFit : MonoBehaviour
@@ -18,20 +18,28 @@ namespace TwoMoons
         const float TopMargin = 0.08f;
         const float BottomMargin = 0.06f;
         const float SideMargin = 0.015f;
-        /// <summary>Dauer der Fahrt zum Computer in Sekunden.</summary>
-        const float ComputerSeconds = 0.7f;
-        const float NearShop = 1f, NearComputer = 0.1f;
+        /// <summary>Dauer der Fahrt in die Ich-Perspektive in Sekunden.</summary>
+        const float TravelSeconds = 0.7f;
+        const float NearShop = 1f, NearEyes = 0.1f;
+        public static readonly Color ShopBackground = new Color(0.12f, 0.08f, 0.06f);
 
         /// <summary>Die Kamera steht still vor dem Bildschirm.</summary>
         public static bool AtComputer { get; private set; }
+        public static bool InFirstPerson { get; private set; }
+        /// <summary>Straßenseite gegenüber, nur in der Ich-Perspektive sichtbar.</summary>
+        public static GameObject Houses;
 
         Camera cam;
         float yaw, targetYaw;
         float zoom = 1f, targetZoom = 1f;
         Vector3 focus;
-        /// <summary>0 = Laden, 1 = vor dem Computer.</summary>
-        float atComputer;
-        bool playerHidden;
+        /// <summary>Wohin die Kamera gerade fährt oder woher sie zurückkommt; 0 = Laden, 1 = dort.</summary>
+        FirstPerson.View view;
+        float travel;
+        Vector3 eye;
+        Quaternion gaze = Quaternion.identity;
+        float eyeFieldOfView = FieldOfView;
+        PlayerController hiddenPlayer;
 
         void Awake()
         {
@@ -70,28 +78,43 @@ namespace TwoMoons
             float follow = Mathf.InverseLerp(1f, 0.75f, zoom);
             focus = Vector3.Lerp(focus, player, smooth);
             transform.position = Vector3.Lerp(center, View3D.Above(focus, 0.5f), follow) - transform.forward * (distance * zoom);
-            MoveToComputer(game);
+            MoveToEyes(game);
         }
 
-        /// <summary>Überblendet von der normalen Kamera zum Platz vor dem Bildschirm.</summary>
-        void MoveToComputer(GameManager game)
+        /// <summary>Überblendet von der normalen Kamera in die Ich-Perspektive.</summary>
+        void MoveToEyes(GameManager game)
         {
-            atComputer = Mathf.MoveTowards(atComputer, game != null && game.ComputerOpen ? 1f : 0f, Time.unscaledDeltaTime / ComputerSeconds);
-            AtComputer = atComputer >= 1f;
+            var wanted = FirstPerson.Wanted(game);
+            if (travel <= 0f) view = wanted;
+            // Zu einem anderen Platz geht es erst zurück in den Laden.
+            bool there = wanted != FirstPerson.View.None && wanted == view;
+            travel = Mathf.MoveTowards(travel, there ? 1f : 0f, Time.unscaledDeltaTime / TravelSeconds);
+            AtComputer = travel >= 1f && view == FirstPerson.View.Computer;
+            InFirstPerson = travel > 0.35f;
+            if (Houses != null && Houses.activeSelf != InFirstPerson) Houses.SetActive(InFirstPerson);
+
             // Sonst flöge die Kamera durch den Kopf der Figur.
-            bool hide = atComputer > 0.35f;
-            if (hide != playerHidden && game != null && game.Player != null)
+            var player = InFirstPerson && game != null ? game.Player : null;
+            if (player != hiddenPlayer)
             {
-                playerHidden = hide;
-                foreach (var view in game.Player.GetComponentsInChildren<View3D>(true)) view.enabled = !hide;
+                ShowPlayer(hiddenPlayer, true);
+                ShowPlayer(player, false);
+                hiddenPlayer = player;
             }
 
-            float blend = Mathf.SmoothStep(0f, 1f, atComputer);
-            cam.fieldOfView = Mathf.Lerp(FieldOfView, Computer.FieldOfView, blend);
-            cam.nearClipPlane = Mathf.Lerp(NearShop, NearComputer, blend);
+            float blend = Mathf.SmoothStep(0f, 1f, travel);
+            if (there) FirstPerson.Eye(view, game, cam.aspect, out eye, out gaze, out eyeFieldOfView);
+            cam.fieldOfView = Mathf.Lerp(FieldOfView, eyeFieldOfView, blend);
+            cam.nearClipPlane = Mathf.Lerp(NearShop, NearEyes, blend);
+            cam.backgroundColor = Color.Lerp(ShopBackground, DayLight.Sky, blend);
             if (blend <= 0f) return;
-            Computer.Eye(cam.aspect, out var position, out var rotation);
-            transform.SetPositionAndRotation(Vector3.Lerp(transform.position, position, blend), Quaternion.Slerp(transform.rotation, rotation, blend));
+            transform.SetPositionAndRotation(Vector3.Lerp(transform.position, eye, blend), Quaternion.Slerp(transform.rotation, gaze, blend));
+        }
+
+        static void ShowPlayer(PlayerController player, bool visible)
+        {
+            if (player == null) return;
+            foreach (var look in player.GetComponentsInChildren<View3D>(true)) look.enabled = visible;
         }
 
         /// <summary>Kleinster Abstand, bei dem alle Ecken des Ladens zwischen den Rändern liegen (direkt ausgerechnet).</summary>

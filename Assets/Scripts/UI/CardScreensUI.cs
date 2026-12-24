@@ -109,7 +109,8 @@ namespace TwoMoons
             if (Game.OpenedPack == null && !Game.CollectionOpen && Game.OpenShowcase == null) return;
 
             float width = UiKit.Begin();
-            UiKit.DarkenScreen(width, 0.6f);
+            // Vor der Vitrine soll man sie neben dem Menü noch sehen.
+            UiKit.DarkenScreen(width, Game.OpenShowcase != null ? 0.15f : 0.6f);
 
             if (Game.OpenedPack != null) DrawPack(width);
             else if (Game.OpenShowcase != null) DrawShowcase(width);
@@ -343,6 +344,7 @@ namespace TwoMoons
             }
 
             var area = UiKit.Centered(width, 720f, 440f);
+            if (width > 990f) area.x = width - area.width - 14f;
             UiKit.BeginWindow(area);
             GUILayout.Label(showcase.Premium ? "Premium-Vitrine" : "Vitrine", UiKit.Title);
             GUILayout.Label(showcase.Premium

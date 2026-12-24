@@ -99,6 +99,7 @@ namespace TwoMoons
             game.gameObject.AddComponent<GameHUD>();
             game.gameObject.AddComponent<MainMenuUI>();
             game.gameObject.AddComponent<CardScreensUI>();
+            game.gameObject.AddComponent<DuelUI>();
             game.gameObject.AddComponent<CutscenePlayer>();
             game.gameObject.AddComponent<Tutorial>();
             game.gameObject.AddComponent<StorageUI>();
@@ -131,7 +132,7 @@ namespace TwoMoons
                 go.AddComponent<AudioListener>();
             }
             camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = new Color(0.12f, 0.08f, 0.06f);
+            camera.backgroundColor = CameraFit.ShopBackground;
             if (camera.GetComponent<CameraFit>() == null) camera.gameObject.AddComponent<CameraFit>();
         }
 
@@ -187,6 +188,16 @@ namespace TwoMoons
             WorldFactory.CreateSolid("Briefkasten", "mailbox", ShopGrid.MailboxCell, root).AddComponent<Mailbox>();
 
             CreateStoreSign(root);
+
+            // Häuser gegenüber: nur in der Ich-Perspektive, sonst stünden sie der Kamera im Weg.
+            if (Models3D.Has("streetView"))
+            {
+                var houses = Models3D.Create("streetView", new GameObject("Gegenüber").transform).transform.parent;
+                houses.SetParent(root, false);
+                houses.SetPositionAndRotation(new Vector3(ShopGrid.DoorCell.x, 0f, 0f), Models3D.Facing(Vector2.up));
+                houses.gameObject.SetActive(false);
+                CameraFit.Houses = houses.gameObject;
+            }
         }
 
         /// <summary>TwoMoons-Schild außen an der Ladenfront, rechts neben der Tür – leicht nach hinten geneigt, damit man es von oben lesen kann.</summary>

@@ -33,7 +33,10 @@ namespace TwoMoons
                 return;
             }
 
-            Focus = FindFocus();
+            // An der Kasse mit [F] in die Ich-Perspektive; loslaufen oder nochmal [F] beendet sie.
+            if (game.RegisterView ? GameInput.ViewPressed || GameInput.Move != Vector2.zero : GameInput.ViewPressed && BehindRegister)
+                game.RegisterView = !game.RegisterView;
+            Focus = game.RegisterView ? game.Register : FindFocus();
             // Getragene Kartons laufen nicht selbst (sind deaktiviert): Aussehen hier aktualisieren.
             if (Carried != null) Carried.RefreshLook();
 
@@ -50,6 +53,16 @@ namespace TwoMoons
             float speed = GameManager.Instance.Skills.Has(Skill.QuickHands) ? Speed * 1.4f : Speed;
             body.linearVelocity = move * speed;
             if (Mathf.Abs(move.x) > 0.01f) spriteRenderer.flipX = move.x < 0;
+        }
+
+        /// <summary>Steht direkt hinter der Kasse, also auf der Seite der Verkäufer.</summary>
+        public bool BehindRegister
+        {
+            get
+            {
+                var offset = ShopGrid.WorldToCell(transform.position) - ShopGrid.RegisterCell;
+                return offset.y == 1 && Mathf.Abs(offset.x) <= 1;
+            }
         }
 
         Interactable FindFocus()

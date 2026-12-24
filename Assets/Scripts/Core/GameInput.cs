@@ -41,6 +41,11 @@ namespace TwoMoons
             (Keyboard.current?.bKey.wasPressedThisFrame ?? false) ||
             (Gamepad.current?.buttonNorth.wasPressedThisFrame ?? false);
 
+        /// <summary>[F]: an der Kasse durch die Augen der Figur schauen.</summary>
+        public static bool ViewPressed =>
+            (Keyboard.current?.fKey.wasPressedThisFrame ?? false) ||
+            (Gamepad.current?.leftShoulder.wasPressedThisFrame ?? false);
+
         /// <summary>[V]: im Bau-Modus ein Möbelstück verkaufen.</summary>
         public static bool SellPressed => Keyboard.current?.vKey.wasPressedThisFrame ?? false;
 

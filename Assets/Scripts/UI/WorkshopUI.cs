@@ -22,7 +22,8 @@ namespace TwoMoons
                 return;
             }
             float width = UiKit.Begin();
-            UiKit.DarkenScreen(width, 0.5f);
+            // Beim Ankauf und bei Wünschen steht der Kunde vor einem und soll neben dem Fenster zu sehen sein.
+            UiKit.DarkenScreen(width, Game.CurrentRobbery == null && (Game.SellerOffer != null || Game.WishOffer != null) ? 0.1f : 0.5f);
             if (Game.CurrentRobbery != null) DrawRobbery(width);
             else if (Game.SellerOffer != null) DrawOffer(width);
             else if (Game.WishOffer != null) DrawWish(width);
@@ -239,10 +240,18 @@ namespace TwoMoons
             UiKit.EndWindow();
         }
 
+        /// <summary>Rechts neben dem Kunden, auf schmalen Fenstern in der Mitte.</summary>
+        static Rect BesideCustomer(float width, float windowWidth, float windowHeight)
+        {
+            var area = UiKit.Centered(width, windowWidth, windowHeight);
+            if (width > 990f) area.x = width - windowWidth - 14f;
+            return area;
+        }
+
         void DrawOffer(float width)
         {
             var seller = Game.SellerOffer;
-            UiKit.BeginWindow(UiKit.Centered(width, 520f, 400f));
+            UiKit.BeginWindow(BesideCustomer(width, 520f, 400f));
             GUILayout.Label("Ankauf", UiKit.Title);
             GUILayout.Label("Ein Kunde möchte dir diese Karten verkaufen:", UiKit.Text);
             GUILayout.Space(6f);
@@ -283,7 +292,7 @@ namespace TwoMoons
             var wish = customer.Wish;
             bool promised = Game.Regulars.Wishes.Contains(wish), lastDay = wish.dueDay <= Game.Day;
             int owned = Game.Collection.Count(wish.card);
-            UiKit.BeginWindow(UiKit.Centered(width, 620f, 380f));
+            UiKit.BeginWindow(BesideCustomer(width, 620f, 380f));
             GUILayout.Label($"{customer.Name}, Stammkunde", UiKit.Title);
             GUILayout.Space(6f);
             GUILayout.BeginHorizontal();

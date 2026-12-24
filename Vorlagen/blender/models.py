@@ -141,6 +141,38 @@ def mailbox():
     return m
 
 
+@model
+def streetView():
+    """Gegenüberliegende Straßenseite, nur in der Ich-Perspektive zu sehen. Vorderseite zum Laden, Ursprung am Straßenrand vor der Tür."""
+    m = Model("streetView")
+    m.box((0, 14, -0.06), (90, 58, 0.06), "asphalt", bevel=0)
+    m.box((0, 2.0, 0.03), (90, 1.8, 0.1), "grey", bevel=0.02)
+    m.box((0, 15.9, 0.0), (90, 26, 0.06), "turf", bevel=0)
+    walls = ["cream", "pink", "blueLight", "woodLight", "greenLight", "cream", "teal"]
+    roofs = ["redDark", "purpleDark", "blueDark", "woodDark", "redDark", "teal", "purpleDark"]
+    for i in range(7):
+        x, y, w, h = (i - 3) * 7.2, 6.4, 5.2, 3.0 + (i * 7 % 3) * 0.7
+        m.box((x, y, h / 2), (w, 4.4, h), walls[i], bevel=0.04)
+        m.prism((x, y, h), [(-w / 2 - 0.35, 0), (w / 2 + 0.35, 0), (0, 1.9)], 5.0, roofs[i])
+        m.box((x + 1.6, y + 0.6, h + 1.5), (0.5, 0.5, 1.5), "woodRed", bevel=0.02)
+        door = -1.5 if i % 2 else 1.5
+        m.box((x + door, y - 2.22, 0.95), (0.95, 0.1, 1.9), "woodDark", bevel=0.02)
+        m.box((x + door, y - 2.5, 0.08), (1.3, 0.6, 0.14), "grey", bevel=0.02)
+        windows = [(-door * 0.35, 1.35)] + ([(-1.4, h - 0.75), (0, h - 0.75), (1.4, h - 0.75)] if h > 3.2 else [(-door * 1.1, 1.35)])
+        for k, (wx, wz) in enumerate(windows):
+            m.box((x + wx, y - 2.21, wz), (0.92, 0.08, 1.0), "white", bevel=0.01)
+            m.box((x + wx, y - 2.25, wz), (0.76, 0.06, 0.84), "lamp" if (i + k) % 3 == 0 else "blueLight", bevel=0)
+            m.box((x + wx, y - 2.29, wz), (0.05, 0.04, 0.84), "white", bevel=0)
+        tx = x + 3.6
+        m.cyl((tx, 4.2, 0.8), 0.14, 1.6, "woodDark", sides=8)
+        m.ball((tx, 4.2, 2.3), 1.0, "green", scale=(1, 1, 1.15), detail=2)
+        m.ball((tx + 0.45, 4.0, 1.9), 0.65, "greenDark", detail=2)
+    for x in (-16, -5.5, 5, 15.5):
+        m.cyl((x, 1.5, 1.5), 0.05, 3.0, "greyDark", sides=8)
+        m.ball((x, 1.5, 3.05), 0.17, "lamp", detail=2)
+    return m
+
+
 # ---------- Theke und Arbeitsplätze ----------
 
 def counter_base(m):

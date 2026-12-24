@@ -17,6 +17,7 @@ namespace TwoMoons
         const int DeckSize = 10;
 
         public readonly Customer Guest;
+        public readonly Vector2Int Table;
         public readonly List<CardDef> Hand;
         readonly List<CardDef> enemy;
 
@@ -31,33 +32,46 @@ namespace TwoMoons
         public DuelType EnemyNext => TypeOf(enemy[Round]);
         public bool Won => Points > EnemyPoints;
 
-        Duel(Customer guest, List<CardDef> hand, List<CardDef> enemy)
+        Duel(Customer guest, Vector2Int table, List<CardDef> hand, List<CardDef> enemy)
         {
             Guest = guest;
+            Table = table;
             Hand = hand;
             this.enemy = enemy;
         }
 
-        /// <summary>Null, wenn man noch keine fünf verschiedenen Karten hat.</summary>
-        public static Duel Create(Customer guest, Collection collection, int level)
+        static List<CardDef> Owned(Collection collection)
         {
             var owned = new List<CardDef>();
             foreach (var card in CardDatabase.All) if (collection.Count(card.Id) > 0) owned.Add(card);
-            if (owned.Count < Rounds) return null;
+            return owned;
+        }
+
+        public static bool CanPlay(Collection collection) => Owned(collection).Count >= Rounds;
+
+        /// <summary>Nur aufrufen, wenn <see cref="CanPlay"/> stimmt.</summary>
+        public static Duel Create(Customer guest, Vector2Int table, Collection collection, int level)
+        {
+            var owned = Owned(collection);
             Shuffle(owned);
             owned.Sort((a, b) => Strength(b).CompareTo(Strength(a)));
             if (owned.Count > DeckSize) owned.RemoveRange(DeckSize, owned.Count - DeckSize);
             Shuffle(owned);
-            return new Duel(guest, owned.GetRange(0, Rounds), EnemyDeck(level));
+            var hand = owned.GetRange(0, Rounds);
+            return new Duel(guest, table, hand, EnemyDeck(hand, level));
         }
 
-        static List<CardDef> EnemyDeck(int level)
+        /// <summary>
+        /// Zu jeder eigenen Karte eine gleich seltene, manchmal eine Stufe besser (mit dem Level öfter).
+        /// So bleibt es mit jeder Sammlung spannend: Wer auf die Arten achtet, gewinnt etwa zwei von drei Duellen.
+        /// </summary>
+        static List<CardDef> EnemyDeck(List<CardDef> hand, int level)
         {
             var deck = new List<CardDef>();
             while (deck.Count < Rounds)
             {
-                float roll = Random.value;
-                var rarity = roll < 0.03f * level ? Rarity.Ultra : roll < 0.15f + 0.11f * level ? Rarity.Rare : Rarity.Common;
+                var rarity = hand[deck.Count].Rarity;
+                if (rarity != Rarity.Ultra && Random.value < 0.25f + 0.05f * level) rarity++;
                 var card = CardDatabase.All[Random.Range(0, CardDatabase.All.Count)];
                 if (card.Rarity == rarity && !deck.Contains(card)) deck.Add(card);
             }
