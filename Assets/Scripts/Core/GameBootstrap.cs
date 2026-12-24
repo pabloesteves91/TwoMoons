@@ -166,7 +166,7 @@ namespace TwoMoons
                 }
             }
             Models3D.CreateFloor("Boden", "floor", floor, root);
-            Models3D.CreateFloor("Straße", "street", street, root);
+            Models3D.CreateFloor("Straße", "street", street, root).AddComponent<RainView>();
 
             // Unsichtbare Grenzen, damit die Figur nicht über die Straße davonläuft.
             for (int x = -1; x <= ShopGrid.Width; x++) WorldFactory.CreateBlocker(new Vector2Int(x, -1), root);

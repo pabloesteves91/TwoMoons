@@ -25,6 +25,8 @@ namespace TwoMoons
         public const string Music = "music";
         public const string Siren = "siren";
         public const string Tear = "tear";
+        public const string Rain = "rain";
+        public const string Purr = "purr";
     }
 
     /// <summary>
@@ -48,6 +50,10 @@ namespace TwoMoons
         public AudioClip siren;
         [Tooltip("Booster-Pack aufreißen")]
         public AudioClip tear;
+        [Tooltip("Regenrauschen, wird wiederholt")]
+        public AudioClip rain;
+        [Tooltip("Ladenkatze beim Streicheln")]
+        public AudioClip purr;
 
         [Header("Fortschritt")]
         public AudioClip quest;
@@ -70,7 +76,7 @@ namespace TwoMoons
         {
             Sfx.Register, Sfx.Doorbell, Sfx.Pickup, Sfx.Drop, Sfx.Stock, Sfx.Clean, Sfx.Order, Sfx.Build, Sfx.Error,
             Sfx.Quest, Sfx.Fanfare, Sfx.DayEnd, Sfx.CardFlip, Sfx.RareCard, Sfx.ShinyCard,
-            Sfx.UiClick, Sfx.Dialog, Sfx.Music, Sfx.Siren, Sfx.Tear,
+            Sfx.UiClick, Sfx.Dialog, Sfx.Music, Sfx.Siren, Sfx.Tear, Sfx.Rain, Sfx.Purr,
         };
     }
 }

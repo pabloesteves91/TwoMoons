@@ -113,7 +113,7 @@ namespace TwoMoons
         }
 
         /// <summary>Boden aus einem Stück: ein Viereck pro Feld mit dem Bild <paramref name="spriteKey"/>.</summary>
-        public static void CreateFloor(string name, string spriteKey, List<Vector2Int> cells, Transform parent)
+        public static GameObject CreateFloor(string name, string spriteKey, List<Vector2Int> cells, Transform parent)
         {
             var sprite = Art.Get(spriteKey);
             var size = new Vector2(sprite.texture.width, sprite.texture.height);
@@ -138,7 +138,7 @@ namespace TwoMoons
                 for (int i = 0; i < 4; i++) normals.Add(Up);
                 triangles.AddRange(new[] { start, start + 1, start + 2, start, start + 2, start + 3 });
             }
-            CreateMeshObject(name, vertices, uvs, normals, triangles, Textured(sprite.texture), parent);
+            return CreateMeshObject(name, vertices, uvs, normals, triangles, Textured(sprite.texture), parent);
         }
 
         /// <summary>Vorderseite einer Karte mit ihrem Bild, passend auf das Modell cardIcon bzw. slabIcon.</summary>
@@ -167,7 +167,7 @@ namespace TwoMoons
             return go;
         }
 
-        /// <summary>Warme Sonne von schräg vorne plus weiches Umgebungslicht.</summary>
+        /// <summary>Warme Sonne von schräg vorne plus weiches Umgebungslicht; DayLight passt beides der Uhrzeit an.</summary>
         public static void SetUpLight(Transform parent)
         {
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
@@ -181,6 +181,7 @@ namespace TwoMoons
             light.intensity = 1.15f;
             light.shadows = LightShadows.Soft;
             light.shadowStrength = 0.6f;
+            go.AddComponent<DayLight>();
         }
     }
 }

@@ -182,6 +182,14 @@ namespace TwoMoons
                     s = new Synth(0.05f);
                     s.Note(0f, 0.05f, Midi(79), Wave.Pulse, 0.12f);
                     break;
+                case Sfx.Rain:
+                    return CreateRain();
+                case Sfx.Purr: // kurzes Miau, dann Schnurren
+                    s = new Synth(1.7f);
+                    s.Note(0f, 0.16f, Midi(74), Wave.Triangle, 0.3f, Midi(81), decay: false);
+                    s.Note(0.15f, 0.3f, Midi(81), Wave.Triangle, 0.3f, Midi(72));
+                    for (int i = 0; i < 26; i++) s.Note(0.55f + i * 0.042f, 0.036f, 70f, Wave.Triangle, i / 13 % 2 == 0 ? 0.3f : 0.22f, 45f);
+                    break;
                 case Sfx.Music:
                     return CreateMusic();
                 default:
@@ -190,6 +198,30 @@ namespace TwoMoons
                     break;
             }
             return s.Finish();
+        }
+
+        /// <summary>Gleichmäßiges Rauschen mit einzelnen Tropfen; Ende und Anfang sind überblendet, damit man die Schleife nicht hört.</summary>
+        static float[] CreateRain()
+        {
+            int length = SampleRate * 4, fade = SampleRate / 2;
+            var random = new System.Random(5);
+            var raw = new float[length + fade];
+            float soft = 0f, drop = 0f;
+            for (int i = 0; i < raw.Length; i++)
+            {
+                float noise = (float)(random.NextDouble() * 2.0 - 1.0);
+                soft += (noise - soft) * 0.25f;
+                if (random.Next(SampleRate) < 40) drop = 0.35f + 0.4f * (float)random.NextDouble();
+                drop *= 0.985f;
+                raw[i] = soft * 0.4f + noise * drop * 0.18f;
+            }
+            var data = new float[length];
+            for (int i = 0; i < length; i++)
+            {
+                float t = Mathf.Min(1f, i / (float)fade);
+                data[i] = raw[i] * t + (i < fade ? raw[length + i] * (1f - t) : 0f);
+            }
+            return data;
         }
 
         /// <summary>16 Takte gemütlicher Chiptune in C-Dur, nahtlos wiederholbar (ca. 32 Sekunden).</summary>

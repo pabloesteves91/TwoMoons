@@ -15,6 +15,8 @@ namespace TwoMoons
 
         AudioSource music;
         AudioSource effects;
+        AudioSource rain;
+        bool raining;
 
         public static float MusicVolume
         {
@@ -52,6 +54,27 @@ namespace TwoMoons
             effects = gameObject.AddComponent<AudioSource>();
             effects.playOnAwake = false;
             effects.volume = EffectsVolume;
+            rain = gameObject.AddComponent<AudioSource>();
+            rain.loop = true;
+            rain.playOnAwake = false;
+            rain.volume = 0f;
+        }
+
+        void Update()
+        {
+            // Sanft ein- und ausblenden.
+            rain.volume = Mathf.MoveTowards(rain.volume, raining ? EffectsVolume * 0.6f : 0f, Time.unscaledDeltaTime * 0.6f);
+            if (!raining && rain.volume <= 0f && rain.isPlaying) rain.Stop();
+        }
+
+        /// <summary>Regenrauschen an oder aus.</summary>
+        public static void SetRain(bool on)
+        {
+            if (instance == null || instance.raining == on) return;
+            instance.raining = on;
+            if (!on) return;
+            instance.rain.clip = Get(Sfx.Rain);
+            instance.rain.Play();
         }
 
         void Start()

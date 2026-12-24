@@ -13,12 +13,24 @@ namespace TwoMoons
         SpriteRenderer spriteRenderer;
         /// <summary>Pokale auf der Trophäenwand, einer pro Turnier (höchstens 6).</summary>
         SpriteRenderer[] trophies;
+        /// <summary>Licht von Neon-Schild und Lichterkette, wird abends stärker.</summary>
+        Light lamp;
 
         public void Init(Furniture type, Vector2Int cell)
         {
             Type = type;
             Cell = cell;
             spriteRenderer = GetComponent<SpriteRenderer>();
+            if (type == Furniture.NeonSign || type == Furniture.FairyLights)
+            {
+                lamp = new GameObject("Licht").AddComponent<Light>();
+                lamp.transform.SetParent(transform, false);
+                // Vor der hinteren Wand auf Höhe der Deko
+                lamp.transform.localPosition = new Vector3(0f, -1.1f, -1.4f);
+                lamp.type = LightType.Point;
+                lamp.range = 4.5f;
+                lamp.color = type == Furniture.NeonSign ? new Color(1f, 0.45f, 0.85f) : new Color(1f, 0.78f, 0.45f);
+            }
             if (type == Furniture.TrophyWall)
             {
                 trophies = new SpriteRenderer[6];
@@ -37,6 +49,8 @@ namespace TwoMoons
 
         /// <summary>Fernseher, Konsole und Automat laufen nur, solange der Laden geöffnet ist.</summary>
         static bool PoweredOn => GameManager.Instance.Phase == GamePhase.Open || GameManager.Instance.Phase == GamePhase.MainMenu;
+
+        static float LampIntensity => 0.3f + 2.2f * DayLight.Lamps;
 
         static readonly Color Off = new Color(0.45f, 0.45f, 0.5f, 1f);
 
@@ -57,6 +71,7 @@ namespace TwoMoons
             {
                 float glow = 0.75f + 0.25f * Mathf.Sin(Time.time * 3f + Cell.x);
                 spriteRenderer.color = new Color(glow, glow, glow, 1f);
+                lamp.intensity = glow * LampIntensity;
             }
             else if (Type == Furniture.Arcade)
             {
@@ -67,6 +82,7 @@ namespace TwoMoons
             {
                 float glow = 0.85f + 0.15f * Mathf.Sin(Time.time * 2f + Cell.x);
                 spriteRenderer.color = new Color(glow, glow, glow, 1f);
+                lamp.intensity = glow * LampIntensity;
             }
             else if (Type == Furniture.TrophyWall)
             {
