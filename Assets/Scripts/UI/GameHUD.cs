@@ -343,9 +343,11 @@ namespace TwoMoons
                 ($"Level {level}", bold, xpTip),
             };
 
-            const float gap = 16f, barWidth = 90f, padding = 12f, height = 32f;
+            // Im Browser misst Unity Text etwas zu schmal, dann verschwindet das letzte Wort in einer zweiten Zeile.
+            const float spare = 4f;
+            const float gap = 16f - spare, barWidth = 90f, padding = 12f, height = 32f;
             float total = padding * 2f + barWidth + 8f;
-            foreach (var item in items) total += item.style.CalcSize(new GUIContent(item.text)).x + gap;
+            foreach (var item in items) total += item.style.CalcSize(new GUIContent(item.text)).x + spare + gap;
 
             var area = new Rect(Margin, Margin, total, height);
             GUI.Box(area, GUIContent.none, panel);
@@ -356,6 +358,7 @@ namespace TwoMoons
             {
                 var item = items[i];
                 var size = item.style.CalcSize(new GUIContent(item.text));
+                size.x += spare;
                 var rect = new Rect(x, area.y + (height - size.y) / 2f, size.x, size.y);
                 GUI.Label(rect, item.text, item.style);
                 x += size.x;
