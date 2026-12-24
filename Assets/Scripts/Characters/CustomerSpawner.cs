@@ -28,6 +28,14 @@ namespace TwoMoons
                 WorldFactory.SpawnCustomer().IsRobber = true;
                 SoundManager.Play(Sfx.Doorbell);
             }
+            // Ein Stammkunde kommt zu seiner Uhrzeit, auch wenn es voll ist.
+            var regulars = game.Regulars;
+            if (open && regulars.Visitor >= 0 && game.ClockMinutes >= regulars.VisitMinute)
+            {
+                WorldFactory.SpawnCustomer().Regular = regulars.Visitor;
+                regulars.Visitor = -1;
+                SoundManager.Play(Sfx.Doorbell);
+            }
             // Beim Ansturm passen mehr Kunden gleichzeitig in den Laden.
             int maxCustomers = open && game.SpawnIntervalFactor < 1f ? MaxCustomers + 3 : MaxCustomers;
             if (Customer.Active.Count < maxCustomers || influencer)

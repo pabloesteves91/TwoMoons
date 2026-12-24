@@ -88,6 +88,17 @@ namespace TwoMoons
                 }
                 return;
             }
+            var regular = Game.Register.FrontRegular;
+            if (regular != null && Game.WishOffer == null)
+            {
+                timer -= Time.deltaTime;
+                if (timer <= 0f)
+                {
+                    timer = ServeSeconds;
+                    regular.EmployeeHandlesWish();
+                }
+                return;
+            }
             if (!Game.Register.CanServe)
             {
                 timer = ServeSeconds;

@@ -42,6 +42,7 @@ namespace TwoMoons
 
         void DrawCritics()
         {
+            DrawWishes();
             var reviews = Game.Reviews;
             if (reviews.All.Count == 0)
             {
@@ -74,6 +75,30 @@ namespace TwoMoons
                 GUILayout.EndVertical();
                 GUILayout.Space(Gap);
             }
+        }
+
+        /// <summary>Was Stammkunden versprochen ist.</summary>
+        void DrawWishes()
+        {
+            var wishes = Game.Regulars.Wishes;
+            if (wishes.Count == 0) return;
+            Heading("Versprochen an Stammkunden");
+            foreach (var wish in wishes)
+            {
+                GUILayout.BeginHorizontal(card);
+                FigureArt.DrawHead(wish.Who.Guest, GUILayoutUtility.GetRect(52f, 52f, GUILayout.Width(52f), GUILayout.Height(52f)));
+                CardUI.Draw(GUILayoutUtility.GetRect(39f, 52f, GUILayout.Width(39f), GUILayout.Height(52f)), wish.Card, true);
+                GUILayout.Space(12f);
+                GUILayout.BeginVertical();
+                GUILayout.Label($"{wish.Who.Name} möchte {wish.Card.Name} ({Catalog.GameName(wish.Card.Game)}, {CardDatabase.RarityName(wish.Card.Rarity)})", bold);
+                int owned = Game.Collection.Count(wish.card);
+                Colored($"bis {(wish.dueDay == Game.Day ? "heute" : $"Tag {wish.dueDay}")} · zahlt {Money.Format(wish.price)} · {(owned > 0 ? "liegt im Sammelbuch bereit" : "fehlt dir noch")}",
+                    text, owned > 0 ? GoodInk : Muted);
+                GUILayout.EndVertical();
+                GUILayout.EndHorizontal();
+                GUILayout.Space(Gap);
+            }
+            Heading("Bewertungen");
         }
 
         // ---------- Statistik ----------
@@ -247,6 +272,13 @@ namespace TwoMoons
 
     static class RectExtensions
     {
+        /// <summary>Größtes Quadrat, unten mittig (für Figurenbilder).</summary>
+        public static Rect FitSquare(this Rect rect)
+        {
+            float size = Mathf.Min(rect.width, rect.height);
+            return new Rect(rect.center.x - size / 2f, rect.yMax - size, size, size);
+        }
+
         public static Rect Shrink(this Rect rect, float by) => new Rect(rect.x + by, rect.y + by, rect.width - 2f * by, rect.height - 2f * by);
     }
 }

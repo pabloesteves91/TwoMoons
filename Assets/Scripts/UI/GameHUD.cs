@@ -54,7 +54,7 @@ namespace TwoMoons
             bool windowOpen = Game.CollectionOpen || Game.OpenShowcase != null || Game.OpenedPack != null ||
                               Game.PrizeCounterOpen || Game.OpenPrinter != null || Game.OpenGrading != null ||
                               Game.GradeReveal != null || Game.SellerOffer != null || Game.ComputerOpen || Game.PauseOpen ||
-                              Game.StorageOpen || Game.CurrentRobbery != null;
+                              Game.StorageOpen || Game.CurrentRobbery != null || Game.WishOffer != null;
             BigWindowOpen = windowOpen;
             if (!windowOpen)
             {

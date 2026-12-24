@@ -217,6 +217,11 @@ namespace TwoMoons
         /// <summary>Verkaufte Stück pro Ware (type = Ware) und verkaufte Einzelkarten.</summary>
         public List<SavedCount> sold = new List<SavedCount>();
         public int cardsSold;
+        /// <summary>Stammkunden: versprochene Karten, erfüllte Wünsche und wer heute wann kommt.</summary>
+        public List<Wish> wishes = new List<Wish>();
+        public int[] fulfilledWishes;
+        public int regularVisitor = -1;
+        public int regularMinute = -1;
         public long savedAtTicks;
 
         public DateTime SavedAt => new DateTime(savedAtTicks);

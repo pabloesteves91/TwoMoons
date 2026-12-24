@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace TwoMoons
 {
-    /// <summary>Fenster für den 3D-Drucker (Modell wählen), den Ankauf an der Kasse und die Grading-Station.</summary>
+    /// <summary>Fenster für den 3D-Drucker (Modell wählen), Ankauf und Stammkunden an der Kasse und die Grading-Station.</summary>
     public class WorkshopUI : MonoBehaviour
     {
         static GUIStyle bestStyle;
@@ -16,7 +16,7 @@ namespace TwoMoons
         {
             if (Game.Phase == GamePhase.MainMenu) return;
             if (Game.OpenPrinter == null && Game.SellerOffer == null && Game.OpenGrading == null && Game.GradeReveal == null &&
-                Game.CurrentRobbery == null)
+                Game.CurrentRobbery == null && Game.WishOffer == null)
             {
                 counterMessage = null;
                 return;
@@ -25,6 +25,7 @@ namespace TwoMoons
             UiKit.DarkenScreen(width, 0.5f);
             if (Game.CurrentRobbery != null) DrawRobbery(width);
             else if (Game.SellerOffer != null) DrawOffer(width);
+            else if (Game.WishOffer != null) DrawWish(width);
             else if (Game.GradeReveal != null) DrawGradeReveal(width);
             else if (Game.OpenGrading != null) DrawGrading(width);
             else DrawPrinter(width);
@@ -272,6 +273,43 @@ namespace TwoMoons
                 counterMessage = seller.TryCounterOffer() ? "Der Kunde ist einverstanden!" : "Der Kunde bleibt bei seinem Preis.";
             GUI.enabled = true;
             if (UiKit.Button("Ablehnen", GUILayout.Height(36f))) Close(seller, false);
+            GUILayout.EndHorizontal();
+            UiKit.EndWindow();
+        }
+
+        void DrawWish(float width)
+        {
+            var customer = Game.WishOffer;
+            var wish = customer.Wish;
+            bool promised = Game.Regulars.Wishes.Contains(wish), lastDay = wish.dueDay <= Game.Day;
+            int owned = Game.Collection.Count(wish.card);
+            UiKit.BeginWindow(UiKit.Centered(width, 620f, 380f));
+            GUILayout.Label($"{customer.Name}, Stammkunde", UiKit.Title);
+            GUILayout.Space(6f);
+            GUILayout.BeginHorizontal();
+            FigureArt.Draw(wish.Who.Guest, GUILayoutUtility.GetRect(190f, 230f, GUILayout.Width(190f), GUILayout.Height(230f)).FitSquare());
+            GUILayout.BeginVertical();
+            GUILayout.Label(promised
+                ? $"„Hallo! Ist {wish.Card.Name} schon da?“"
+                : $"„{wish.Who.Hello} Hast du bis Tag {wish.dueDay} {wish.Card.Name} für mich?“", UiKit.Bold);
+            GUILayout.Space(6f);
+            GUILayout.Label($"{Catalog.GameName(wish.Card.Game)} · {CardDatabase.RarityName(wish.Card.Rarity)} · Marktwert {Money.Format(wish.Card.Value)}", UiKit.Text);
+            GUILayout.Label($"Zahlt {Money.Format(wish.price)} und bringt Ruf +5", UiKit.Bold);
+            GUILayout.Label(owned > 0 ? $"Im Sammelbuch: {owned}" : "Du hast die Karte gerade nicht.", UiKit.Text);
+            int fulfilled = Game.Regulars.Fulfilled[wish.regular];
+            if (fulfilled > 0) GUILayout.Label($"Schon {fulfilled}× geholfen: zahlt dafür mehr als andere.", UiKit.Hint);
+            GUILayout.EndVertical();
+            CardUI.Draw(GUILayoutUtility.GetRect(120f, 160f, GUILayout.Width(120f), GUILayout.Height(160f)), wish.Card);
+            GUILayout.EndHorizontal();
+
+            GUILayout.FlexibleSpace();
+            GUILayout.BeginHorizontal();
+            GUI.enabled = owned > 0;
+            if (UiKit.Button($"Übergeben (+{Money.Format(wish.price)})", GUILayout.Height(36f))) customer.HandOverWish();
+            GUI.enabled = !lastDay;
+            if (UiKit.Button(promised ? "Noch etwas Geduld" : $"Bis Tag {wish.dueDay} versprechen", GUILayout.Height(36f))) customer.PromiseWish();
+            GUI.enabled = true;
+            if (UiKit.Button(promised ? "Klappt nicht (Ruf −2)" : "Leider nein", GUILayout.Height(36f))) customer.DeclineWish();
             GUILayout.EndHorizontal();
             UiKit.EndWindow();
         }

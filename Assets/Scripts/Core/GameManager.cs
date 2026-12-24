@@ -162,6 +162,7 @@ namespace TwoMoons
         public DayStats Today { get; private set; } = new DayStats();
 
         public readonly Reviews Reviews = new Reviews();
+        public readonly Regulars Regulars = new Regulars();
         const int HistoryDays = 14;
         /// <summary>Die letzten abgeschlossenen Tage für die Statistik.</summary>
         public readonly List<DayRecord> History = new List<DayRecord>();
@@ -187,6 +188,8 @@ namespace TwoMoons
         public Printer3D OpenPrinter;
         /// <summary>Ankauf-Angebot eines Verkäufers an der Kasse.</summary>
         public Customer SellerOffer;
+        /// <summary>Stammkunde an der Kasse, der einen Kartenwunsch hat.</summary>
+        public Customer WishOffer;
         /// <summary>Laufender Überfall (Verhandlungsfenster offen), sonst null.</summary>
         public Robbery CurrentRobbery;
         /// <summary>Uhrzeit des heutigen Überfalls (-1 = keiner).</summary>
@@ -254,13 +257,13 @@ namespace TwoMoons
             DialogLines != null || ComputerOpen || PauseOpen || BuildMode ||
             CollectionOpen || OpenShowcase != null || OpenedPack != null || LevelUpShown > 0 || CutscenePlaying || PrizeCounterOpen ||
             OpenPrinter != null || SellerOffer != null || OpenGrading != null || GradeReveal != null || TutorialAsking || StorageOpen ||
-            CurrentRobbery != null;
+            CurrentRobbery != null || WishOffer != null;
 
         /// <summary>Menüs, die das Spiel anhalten.</summary>
         bool Paused =>
             DialogLines != null || ComputerOpen || PauseOpen || CollectionOpen || OpenShowcase != null || OpenedPack != null ||
             LevelUpShown > 0 || CutscenePlaying || PrizeCounterOpen || OpenPrinter != null || SellerOffer != null ||
-            OpenGrading != null || GradeReveal != null || TutorialAsking || StorageOpen || CurrentRobbery != null;
+            OpenGrading != null || GradeReveal != null || TutorialAsking || StorageOpen || CurrentRobbery != null || WishOffer != null;
 
         public int ToPlace(Furniture furniture) => toPlace.TryGetValue(furniture, out int count) ? count : 0;
 
@@ -707,6 +710,7 @@ namespace TwoMoons
             if (policeOnSite && (Phase == GamePhase.Open || Phase == GamePhase.Closing)) PoliceScene.Create();
             if (data.today != null) Today = data.today;
             Reviews.All.AddRange(data.reviews);
+            Regulars.Load(data);
             History.AddRange(data.history);
             foreach (var item in data.sold) SoldUnits[(ProductId)item.type] = item.count;
             SoldCards = data.cardsSold;
@@ -826,6 +830,7 @@ namespace TwoMoons
                 data.dirt.Add(new SavedCell { x = cell.x, y = cell.y });
             }
             data.reviews.AddRange(Reviews.All);
+            Regulars.Save(data);
             data.history.AddRange(History);
             foreach (var pair in SoldUnits) data.sold.Add(new SavedCount { type = (int)pair.Key, count = pair.Value });
             data.cardsSold = SoldCards;
@@ -1247,6 +1252,7 @@ namespace TwoMoons
             for (int i = 0; i < dirt; i++) WorldFactory.SpawnDirtSomewhere();
 
             Tournament.OnNewDay();
+            Regulars.OnNewDay(Day);
             ReturnStolenGoods();
             AuctionLots = Auction.IsAuctionDay(Day) ? Auction.CreateLots() : new List<AuctionLot>();
             if (AuctionLots.Count > 0)

@@ -19,7 +19,7 @@ namespace TwoMoons
             var front = Front;
             var game = GameManager.Instance;
             bool demo = game.Phase == GamePhase.MainMenu;
-            if ((!demo && !game.PapaHelping) || front == null || front.IsSeller)
+            if ((!demo && !game.PapaHelping) || front == null || front.WantsToTalk)
             {
                 demoTimer = demo ? DemoServeSeconds : PapaServeSeconds;
                 return;
@@ -31,7 +31,10 @@ namespace TwoMoons
         Customer Front => queue.Count > 0 && queue[0].IsWaitingAtRegister ? queue[0] : null;
 
         /// <summary>Wartet vorne ein Kunde, der kassiert werden kann?</summary>
-        public bool CanServe => Front != null && !Front.IsSeller;
+        public bool CanServe => Front != null && !Front.WantsToTalk;
+
+        /// <summary>Vorne steht ein Stammkunde mit einem Wunsch (für den Mitarbeiter).</summary>
+        public Customer FrontRegular => Front != null && Front.Regular >= 0 ? Front : null;
 
         /// <summary>Vorne wartet jemand, der Karten verkaufen will (für den Mitarbeiter).</summary>
         public Customer FrontSeller => Front != null && Front.IsSeller ? Front : null;
@@ -62,6 +65,7 @@ namespace TwoMoons
         {
             var front = Front;
             if (front != null && front.IsSeller) return "Ankauf: Angebot ansehen";
+            if (front != null && front.Regular >= 0) return $"Mit {front.Name} reden (Stammkunde)";
             return front != null ? $"Abkassieren ({Money.Format(front.Total)})" : "Kasse – kein Kunde wartet";
         }
 

@@ -104,6 +104,14 @@ namespace TwoMoons
         public int AskingPrice { get; private set; }
         public bool CounterTried { get; private set; }
 
+        /// <summary>Stammkunde (Nummer in Regulars.All), -1 = Laufkundschaft.</summary>
+        public int Regular = -1;
+        /// <summary>Der Kartenwunsch, um den es heute geht; steht er schon in Regulars.Wishes, ist er versprochen.</summary>
+        public Wish Wish { get; private set; }
+
+        /// <summary>Will an der Kasse reden statt bezahlen: Ankauf oder Kartenwunsch.</summary>
+        public bool WantsToTalk => IsSeller || Regular >= 0;
+
         public Sprite Sprite => spriteRenderer != null ? spriteRenderer.sprite : GetComponent<SpriteRenderer>().sprite;
 
         public bool IsWaitingAtRegister => state == State.Queued && queueIndex == 0 && Arrived;
@@ -151,6 +159,16 @@ namespace TwoMoons
             {
                 unitPrice = TournamentManager.EntryFee;
                 itemCount = 1;
+                JoinQueue();
+                return;
+            }
+
+            if (Regular >= 0)
+            {
+                Name = Regulars.All[Regular].Name;
+                Wish = Game.Regulars.WishOf(Regular) ?? Game.Regulars.CreateWish(Regular);
+                Say(Regulars.All[Regular].Hello, 5f);
+                Game.HintOnce("ersterStammkunde", $"{Name} ist da! Stammkunden wünschen sich bestimmte Karten. Rede an der Kasse mit [E].");
                 JoinQueue();
                 return;
             }
@@ -516,6 +534,52 @@ namespace TwoMoons
             }
         }
 
+        /// <summary>Karte übergeben, Stammkunde glücklich.</summary>
+        public void HandOverWish()
+        {
+            Game.WishOffer = null;
+            if (!Game.Regulars.Fulfill(Wish)) return;
+            bought = Wish.Card.Name;
+            Say("Ihr seid die beste Adresse der Stadt!", 3f);
+            Leave(true, null);
+        }
+
+        /// <summary>Wunsch versprechen: Der Stammkunde kommt spätestens am letzten Tag wieder.</summary>
+        public void PromiseWish()
+        {
+            Game.WishOffer = null;
+            if (!Game.Regulars.Wishes.Contains(Wish)) Game.Regulars.Wishes.Add(Wish);
+            Say("Super, dann bis bald!", 3f);
+            Leave(true, null, alreadyRewarded: true);
+        }
+
+        /// <summary>Wunsch ablehnen; war er schon versprochen, kostet das Ruf.</summary>
+        public void DeclineWish()
+        {
+            Game.WishOffer = null;
+            if (Game.Regulars.Wishes.Remove(Wish)) Game.ChangeReputation(-2);
+            Say("Schade. Vielleicht ein andermal.", 3f);
+            Leave(true, null, alreadyRewarded: true);
+        }
+
+        /// <summary>Der Mitarbeiter gibt nur Karten heraus, die doppelt oder versprochen sind, sonst verspricht er sie.</summary>
+        public void EmployeeHandlesWish()
+        {
+            int owned = Game.Collection.Count(Wish.card);
+            if (owned > 1 || (owned == 1 && Game.Regulars.Wishes.Contains(Wish)))
+            {
+                HandOverWish();
+                return;
+            }
+            if (Wish.dueDay <= Game.Day)
+            {
+                DeclineWish();
+                return;
+            }
+            Game.ShowToast($"{Employee.Name} hat {Name} die Karte {Wish.Card.Name} bis Tag {Wish.dueDay} versprochen.", 6f);
+            PromiseWish();
+        }
+
         /// <summary>
         /// Freier Platz zum Zocken: eine Couch, wenn die Couch-Ecke komplett ist (Couch + Fernseher + Konsole),
         /// oder ein Arcade-Automat.
@@ -578,6 +642,11 @@ namespace TwoMoons
             {
                 // Statt zu bezahlen zeigt der Verkäufer sein Angebot.
                 Game.SellerOffer = this;
+                return;
+            }
+            if (Regular >= 0)
+            {
+                Game.WishOffer = this;
                 return;
             }
             if (IsTournamentEntrant)

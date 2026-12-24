@@ -139,7 +139,7 @@ namespace TwoMoons
             if (key == "police" && variant % 2 == 1) return "police2";
             if (!key.StartsWith("customer")) return key;
             if (customer != null && customer.IsRobber) return "robber";
-            return guestKey;
+            return customer != null && customer.Regular >= 0 ? Regulars.All[customer.Regular].Guest : guestKey;
         }
 
         void LateUpdate()
