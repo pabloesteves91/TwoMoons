@@ -17,3 +17,29 @@ def load(name,at=(0,0,0),yaw=0,scale=.5,colors={},drop=()):
             c={**MAP,**colors}[names[i]]; p.material_index=1 if c in kit.GLOW else 2 if c in kit.GLASS else 0
             for l in p.loop_indices: uv.data[l].uv=kit.uv_of(c)
     r.location=at; r.rotation_euler[2]=math.radians(yaw); r.scale=(scale,)*3; return r
+
+
+def into(m, name, at=(0, 0, 0), yaw=0, scale=(.5, .5, .5), colors={}, drop=()):
+    """Setzt ein Möbelstück aus dem Paket in ein kit.Model, damit es wie die eigenen Modelle ins Spiel kommt."""
+    root = load(name, at, yaw, 1, colors, drop)
+    root.scale = scale
+    bpy.context.view_layer.update()
+    target = m.parts[m.current]
+    layer = target.loops.layers.uv.active
+    for o in root.children_recursive:
+        if o.type == 'MESH':
+            verts = [target.verts.new(o.matrix_world @ v.co) for v in o.data.vertices]
+            flip = o.matrix_world.determinant() < 0
+            uv = o.data.uv_layers[0].data
+            for p in o.data.polygons:
+                loops = list(p.loop_indices)[::-1 if flip else 1]
+                try:
+                    face = target.faces.new([verts[o.data.loops[i].vertex_index] for i in loops])
+                except ValueError:
+                    continue  # doppelte Fläche im Original
+                face.material_index, face.smooth = p.material_index, p.use_smooth
+                for loop, i in zip(face.loops, loops):
+                    loop[layer].uv = uv[i].uv
+    for o in [root, *root.children_recursive]:
+        bpy.data.objects.remove(o)
+    return m
