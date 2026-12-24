@@ -2,6 +2,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 
 namespace TwoMoons.EditorTools
@@ -14,6 +15,7 @@ namespace TwoMoons.EditorTools
     {
         const string OutputFolder = "Builds/Web";
         const string ZipPath = "Builds/TwoMoons-Web.zip";
+        const string PendingKey = "TwoMoons.WebBuildPending";
 
         [MenuItem("TwoMoons/Web-Build erstellen (für itch.io)", priority = 20)]
         public static void Build()
@@ -25,6 +27,25 @@ namespace TwoMoons.EditorTools
                     "Unity Hub öffnen → Installs → bei deiner Unity-Version auf das Zahnrad → Add modules → " +
                     "„Web Build Support“ anhaken → Install. Danach Unity neu starten.",
                     "OK");
+                return;
+            }
+
+            // Steht der Editor noch auf Mac/PC, wirft Unity die Shader nach den falschen Regeln weg und alle 3D-Modelle fehlen im Browser.
+            if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.WebGL)
+            {
+                if (!EditorUtility.DisplayDialog("TwoMoons – Web-Build",
+                        "Unity stellt das Projekt zuerst auf „Web“ um. Das dauert beim ersten Mal länger. Danach startet der Build von selbst.",
+                        "Weiter", "Abbrechen")) return;
+                if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+                SessionState.SetBool(PendingKey, true);
+                if (EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.WebGL, BuildTarget.WebGL))
+                {
+                    ContinueAfterSwitch();
+                    return;
+                }
+                SessionState.EraseBool(PendingKey);
+                EditorUtility.DisplayDialog("TwoMoons – Web-Build",
+                    "Die Umstellung auf „Web“ hat nicht geklappt. Details stehen in der Console.", "OK");
                 return;
             }
 
@@ -67,6 +88,24 @@ namespace TwoMoons.EditorTools
                 "„This file will be played in the browser“ anhaken.\n\n" +
                 "Hinweis: Die index.html funktioniert nicht per Doppelklick – sie braucht einen Webserver wie itch.io.",
                 "OK");
+        }
+
+        /// <summary>Baut nach der Umstellung auf Web weiter; Unity lädt dabei alle Skripte neu, deshalb der Merker in SessionState.</summary>
+        [InitializeOnLoadMethod]
+        static void ContinueAfterSwitch()
+        {
+            if (!SessionState.GetBool(PendingKey, false)) return;
+            EditorApplication.delayCall += () =>
+            {
+                if (EditorApplication.isCompiling || EditorApplication.isUpdating)
+                {
+                    ContinueAfterSwitch();
+                    return;
+                }
+                if (!SessionState.GetBool(PendingKey, false)) return;
+                SessionState.EraseBool(PendingKey);
+                if (EditorUserBuildSettings.activeBuildTarget == BuildTarget.WebGL) Build();
+            };
         }
     }
 }
