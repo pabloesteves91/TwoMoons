@@ -10,24 +10,26 @@ namespace TwoMoons
     public class ShopCat : Interactable
     {
         public const string Name = "Luna";
-        const float Speed = 1.1f, TurnSpeed = 420f, PetRange = 0.95f;
+        const float Speed = 0.8f, TurnSpeed = 420f, PetRange = 0.95f;
         /// <summary>Höhe der Liegefläche des Sitzsacks.</summary>
-        const float BeanBagHeight = 0.42f;
+        const float BeanBagHeight = 0.36f;
 
         enum Pose { Walk, Sit, Sleep }
 
         Pose pose = Pose.Sit;
-        float timer = 3f, stride;
+        float timer = 3f;
         List<Vector2Int> path;
         int pathIndex;
         DecoItem bed;
         Vector2 facing = Vector2.down, targetFacing = Vector2.down;
 
-        readonly GameObject[] models = new GameObject[3];
-        readonly Transform[] legs = new Transform[4];
-        readonly Quaternion[] legRest = new Quaternion[4];
-        Transform tail;
-        Quaternion tailRest;
+        /// <summary>Das Modell ist so groß wie eine Figur; so reicht sie einem etwas übers Knie.</summary>
+        const float Scale = 0.4f;
+        /// <summary>Weg in Feldern pro Schleife der Laufbewegung (gemessen an den Pfoten).</summary>
+        const float WalkStride = 1.27f * Scale;
+
+        Transform model;
+        Animation motion;
 
         static GameManager Game => GameManager.Instance;
 
@@ -37,17 +39,25 @@ namespace TwoMoons
 
         void Awake()
         {
-            string[] keys = { "cat", "catSit", "catSleep" };
-            for (int i = 0; i < keys.Length; i++)
-                if (Models3D.Has(keys[i])) models[i] = Models3D.Create(keys[i], transform);
-            if (models[0] == null) return;
-            for (int i = 0; i < legs.Length; i++)
+            if (!Models3D.Has("cat")) return;
+            // Eigener Halter: Die Bewegungen dürfen Größe und Platz des Modells selbst setzen.
+            model = new GameObject("Modell").transform;
+            model.SetParent(transform, false);
+            model.localScale = Vector3.one * Scale;
+            var cat = Models3D.Create("cat", model);
+            var fur = Resources.Load<Texture2D>(Models3D.Folder + "catFur");
+            if (fur != null)
+                foreach (var renderer in model.GetComponentsInChildren<Renderer>()) renderer.sharedMaterial = Models3D.Textured(fur);
+            motion = cat.GetComponent<Animation>();
+            if (motion == null) motion = cat.AddComponent<Animation>();
+            // Blender stellt den Skelettnamen voran: „Kitty_Bones|Walk“.
+            foreach (var clip in Resources.LoadAll<AnimationClip>(Models3D.Folder + "cat"))
             {
-                legs[i] = models[0].transform.Find("leg" + i);
-                if (legs[i] != null) legRest[i] = legs[i].localRotation;
+                string name = clip.name.Substring(clip.name.LastIndexOf('|') + 1);
+                motion.AddClip(clip, name);
+                motion[name].wrapMode = WrapMode.Loop;
+                if (name == "Walk") motion[name].normalizedSpeed = Speed / WalkStride;
             }
-            tail = models[0].transform.Find("tail");
-            if (tail != null) tailRest = tail.localRotation;
         }
 
         void Update()
@@ -102,14 +112,15 @@ namespace TwoMoons
         {
             pose = next;
             timer = next == Pose.Sleep ? Random.Range(25f, 45f) : Random.Range(5f, 14f);
-            targetFacing = Vector2.down;
+            // Schlafend liegt der Kopf zur Seite: so gedreht sieht man das Gesicht.
+            targetFacing = next == Pose.Sleep ? new Vector2(-1f, -0.3f).normalized : Vector2.down;
         }
 
         void Walk()
         {
             if (pathIndex >= path.Count)
             {
-                if (bed != null && Game.Decos.Contains(bed)) transform.position = ShopGrid.CellToWorld(bed.Cell);
+                if (bed != null && Game.Decos.Contains(bed)) transform.position = ShopGrid.CellToWorld(bed.Cell) + (bed.Type == Furniture.Lounge ? Vector3.down * 0.13f : Vector3.zero);
                 Rest(bed != null ? Pose.Sleep : Pose.Sit);
                 return;
             }
@@ -124,7 +135,6 @@ namespace TwoMoons
             var step = (Vector2)(target - transform.position);
             if (step.sqrMagnitude > 0.0001f) targetFacing = step.normalized;
             transform.position = Vector3.MoveTowards(transform.position, target, Speed * Time.deltaTime);
-            stride += Speed * Time.deltaTime * 11f;
             if (step.magnitude < 0.02f) pathIndex++;
         }
 
@@ -133,21 +143,14 @@ namespace TwoMoons
             float turn = Mathf.Clamp(Vector2.SignedAngle(facing, targetFacing), -TurnSpeed * Time.deltaTime, TurnSpeed * Time.deltaTime);
             facing = ((Vector2)(Quaternion.Euler(0f, 0f, turn) * facing)).normalized;
             transform.rotation = Models3D.Facing(facing);
-            for (int i = 0; i < models.Length; i++)
-                if (models[i] != null && models[i].activeSelf != (i == (int)pose)) models[i].SetActive(i == (int)pose);
+            if (model == null) return;
 
-            // Schrittfolge über Kreuz; das X des Modells ist die Querachse.
-            for (int i = 0; i < legs.Length; i++)
-                if (legs[i] != null) legs[i].localRotation = Quaternion.Euler(Mathf.Sin(stride + (i == 0 || i == 3 ? 0f : Mathf.PI)) * 28f, 0f, 0f) * legRest[i];
-            if (tail != null) tail.localRotation = Quaternion.Euler(0f, Mathf.Sin(Time.time * 2.4f) * 16f, 0f) * tailRest;
-
-            var resting = models[(int)pose];
-            if (resting == null) return;
+            string clip = pose == Pose.Walk ? "Walk" : pose == Pose.Sleep ? "Sleeping" : "Sitting";
+            if (motion[clip] != null) motion.CrossFade(clip, 0.25f);
             bool raised = pose == Pose.Sleep && bed != null && bed.Type == Furniture.Lounge;
-            resting.transform.localPosition = new Vector3(0f, raised ? BeanBagHeight : 0f, 0f);
-            // Atmen bzw. Schnurren
-            float breath = Mathf.Sin(Time.time * (Speech != null ? 26f : 2f)) * (pose == Pose.Walk ? 0f : 0.015f);
-            transform.localScale = new Vector3(1f, 1f + breath, 1f);
+            model.localPosition = new Vector3(0f, raised ? BeanBagHeight : 0f, 0f);
+            // Beim Schnurren zittert sie ein wenig.
+            transform.localScale = new Vector3(1f, Speech != null ? 1f + Mathf.Sin(Time.time * 26f) * 0.012f : 1f, 1f);
         }
 
         // ---------- Streicheln ----------

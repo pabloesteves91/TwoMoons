@@ -179,7 +179,7 @@ namespace TwoMoons
 
         void DrawCredits(float width)
         {
-            UiKit.BeginWindow(UiKit.Centered(width, 440f, 300f));
+            UiKit.BeginWindow(UiKit.Centered(width, 520f, 340f));
             GUILayout.Label("Credits", UiKit.Title);
             GUILayout.Space(10f);
             GUILayout.Label("TwoMoons – ein Spiel von …", UiKit.Bold);
@@ -187,6 +187,8 @@ namespace TwoMoons
             GUILayout.Label("Idee, Story & Grafik: …", UiKit.Text);
             GUILayout.Label("Programmierung: … mit Claude", UiKit.Text);
             GUILayout.Label("Musik & Sounds: Platzhalter (8-Bit, per Code erzeugt)", UiKit.Text);
+            GUILayout.Label("3D-Figuren und Möbel: Quaternius und Kenney (CC0)", UiKit.Text);
+            GUILayout.Label("Ladenkatze: „Cute Little Kitty“ von diskette96 (sketchfab.com), CC BY 4.0, angepasst", UiKit.Text);
             GUILayout.FlexibleSpace();
             if (UiKit.Button("Zurück [Esc]", GUILayout.Height(34f))) screen = MenuScreen.Main;
             UiKit.EndWindow();

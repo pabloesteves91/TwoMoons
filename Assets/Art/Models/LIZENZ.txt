@@ -2,4 +2,7 @@ Figuren und Bewegungen (guest*, player*, employee, papa, police*, forensic, robb
 Quaternius, „Ultimate Modular Men“ und „Ultimate Modular Women“, https://quaternius.com
 Lizenz: CC0 1.0 (gemeinfrei), Namensnennung freiwillig. Farben und einzelne Teile angepasst.
 
+Ladenkatze (cat, catFur): „Cute Little Kitty“ von diskette96, https://sketchfab.com/3d-models/cute-little-kitty-4f9683c841424010aaeb36b069025667
+Lizenz: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), der Name muss genannt werden (steht im Spiel unter Credits). Bild verkleinert.
+
 Alle anderen Modelle: eigene Modelle für TwoMoons (Vorlagen/blender).

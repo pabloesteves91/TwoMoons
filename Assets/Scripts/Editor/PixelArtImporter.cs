@@ -22,9 +22,9 @@ namespace TwoMoons.EditorTools
             var importer = (ModelImporter)assetImporter;
             importer.importCameras = false;
             importer.importLights = false;
-            // Figuren haben ein Skelett; die Bewegungen für alle stecken in motionsMen und motionsWomen.
+            // Figuren haben ein Skelett; die Bewegungen für alle stecken in motionsMen und motionsWomen. Die Katze bringt ihre eigenen mit.
             string name = System.IO.Path.GetFileNameWithoutExtension(assetPath);
-            importer.importAnimation = name.StartsWith("motions");
+            importer.importAnimation = name.StartsWith("motions") || name == "cat";
             importer.animationType = ModelImporterAnimationType.Legacy;
         }
 
@@ -46,9 +46,9 @@ namespace TwoMoons.EditorTools
             }
             if (!importer.importSettingsMissing) return;
 
-            // Bilder der 3D-Figuren, Druckbilder der Packs und Produktfotos werden stark verkleinert gezeigt: weich und mit Verkleinerungsstufen.
+            // Bilder der 3D-Figuren, Katzenfell, Druckbilder der Packs und Produktfotos werden stark verkleinert gezeigt: weich und mit Verkleinerungsstufen.
             if (assetPath.StartsWith(ArtFolder + "Figures/") || assetPath.StartsWith(ArtFolder + "Packs/") ||
-                assetPath.StartsWith(ArtFolder + "Shop/"))
+                assetPath.StartsWith(ArtFolder + "Shop/") || assetPath.EndsWith("/catFur.png"))
             {
                 importer.npotScale = TextureImporterNPOTScale.None;
                 importer.alphaIsTransparency = true;
