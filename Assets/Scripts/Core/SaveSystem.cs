@@ -77,6 +77,15 @@ namespace TwoMoons
         public int count;
     }
 
+    /// <summary>Ein Tag in der Statistik (Computer → Statistik).</summary>
+    [Serializable]
+    public class DayRecord
+    {
+        public int day, income, expenses, served, unhappy;
+
+        public int Profit => income - expenses;
+    }
+
     [Serializable]
     public class SavedPackage
     {
@@ -202,6 +211,12 @@ namespace TwoMoons
         /// <summary>Vom Mitarbeiter angekaufte Karten, die noch in die Vitrine sollen.</summary>
         public List<int> staffCards = new List<int>();
         public List<SavedCount> storage = new List<SavedCount>();
+        public List<Review> reviews = new List<Review>();
+        /// <summary>Abgeschlossene Tage für die Statistik, der letzte zuletzt.</summary>
+        public List<DayRecord> history = new List<DayRecord>();
+        /// <summary>Verkaufte Stück pro Ware (type = Ware) und verkaufte Einzelkarten.</summary>
+        public List<SavedCount> sold = new List<SavedCount>();
+        public int cardsSold;
         public long savedAtTicks;
 
         public DateTime SavedAt => new DateTime(savedAtTicks);

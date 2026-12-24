@@ -6,9 +6,9 @@ namespace TwoMoons
 {
     /// <summary>
     /// Der Computer als Internet-Browser, gezeichnet genau auf den Bildschirm im Laden (siehe Computer und CameraFit).
-    /// Jeder Tab ist eine eigene Seite: Großhandel, Möbelhaus, Preise, Team, Level, Talente.
+    /// Jeder Tab ist eine eigene Seite; Kritiken und Statistik stehen in ComputerReports.cs.
     /// </summary>
-    public class ComputerUI
+    public partial class ComputerUI
     {
         class Site
         {
@@ -16,13 +16,15 @@ namespace TwoMoons
             public Color Color;
         }
 
-        const int Goods = 0, Furnishing = 1, Prices = 2, Team = 3, Level = 4, Talents = 5;
+        const int Goods = 0, Furnishing = 1, Prices = 2, Critics = 3, Stats = 4, Team = 5, Level = 6, Talents = 7;
 
         static readonly Site[] Sites =
         {
             new Site { Tab = "Ware", Host = "boosterbude.moon", Path = "/grosshandel", Name = "BoosterBude", Slogan = "Großhandel für Kartenläden · Lieferung sofort an den Eingang", Color = new Color(0.4f, 0.24f, 0.66f) },
             new Site { Tab = "Einrichtung", Host = "moebelmond.moon", Path = "/laden", Name = "MöbelMond", Slogan = "Lieferung sofort · mit [B] aufstellen · Deko macht den Laden gemütlicher", Color = new Color(0.08f, 0.47f, 0.45f) },
             new Site { Tab = "Preise", Host = "meinladen.moon", Path = "/preise", Name = "Preise & Aktionen", Slogan = "Teurer als der Marktwert schreckt Kunden ab, günstiger bringt mehr Verkäufe und Ruf", Color = new Color(0.16f, 0.45f, 0.24f) },
+            new Site { Tab = "Kritiken", Host = "sternenblick.moon", Path = "/twomoons", Name = "Sternenblick", Slogan = "Was Kunden über deinen Laden schreiben", Color = new Color(0.6f, 0.36f, 0.02f) },
+            new Site { Tab = "Statistik", Host = "meinladen.moon", Path = "/statistik", Name = "Laden-Statistik", Slogan = "Einnahmen, Gewinn und was sich am besten verkauft", Color = new Color(0.2f, 0.27f, 0.42f) },
             new Site { Tab = "Team", Host = "jobfuchs.moon", Path = "/bewerbungen", Name = "JobFuchs", Slogan = "Hier findet dein Laden Verstärkung", Color = new Color(0.76f, 0.36f, 0.08f) },
             new Site { Tab = "Level", Host = "ladenliga.moon", Path = "/dein-rang", Name = "LadenLiga", Slogan = "Was jedes Store-Level freischaltet", Color = new Color(0.62f, 0.2f, 0.14f) },
             new Site { Tab = "Talente", Host = "talentakademie.moon", Path = "/kurse", Name = "TalentAkademie", Slogan = "Mit jedem Level-Aufstieg bekommst du einen Fähigkeitspunkt", Color = new Color(0.16f, 0.33f, 0.66f) },
@@ -89,6 +91,8 @@ namespace TwoMoons
                 case Goods: DrawGoods(); break;
                 case Furnishing: DrawFurnishing(); break;
                 case Prices: DrawPrices(); break;
+                case Critics: DrawCritics(); break;
+                case Stats: DrawStats(); break;
                 case Team: DrawTeam(); break;
                 case Level: DrawLevels(); break;
                 default: DrawTalents(); break;
@@ -118,17 +122,22 @@ namespace TwoMoons
         void DrawTabs(float width)
         {
             UiKit.DrawRect(new Rect(0f, 0f, width, TabStrip), new Color(0.8f, 0.82f, 0.87f));
-            float tabWidth = (width - 50f) / Sites.Length;
+            // Jeder Tab so breit wie sein Text, der Rest wird gleich verteilt.
+            float rest = width - 48f;
+            for (int i = 0; i < Sites.Length; i++) rest -= tabStyle.CalcSize(TabLabel(i)).x;
+            float x = 6f;
             for (int i = 0; i < Sites.Length; i++)
             {
-                var area = new Rect(6f + i * tabWidth, 6f, tabWidth - 3f, TabStrip - 6f);
+                var label = TabLabel(i);
+                float tabWidth = tabStyle.CalcSize(label).x + rest / Sites.Length;
+                var area = new Rect(x, 6f, tabWidth - 3f, TabStrip - 6f);
+                x += tabWidth;
                 // Unten länger als die Leiste: die Adresszeile verdeckt die unteren runden Ecken.
                 var shape = new Rect(area.x, area.y, area.width, area.height + 8f);
                 if (i == tab) Fill(shape, Color.white);
                 else if (area.Contains(Event.current.mousePosition)) Fill(shape, new Color(0.88f, 0.9f, 0.94f));
-                Fill(new Rect(area.x + 9f, area.y + 8f, 12f, 12f), Sites[i].Color);
-                string label = i == Talents && Game.SkillPoints > 0 ? $"{Sites[i].Tab} ({Game.SkillPoints})" : Sites[i].Tab;
-                if (GUI.Button(new Rect(area.x + 26f, area.y, area.width - 28f, area.height), label, tabStyle) && i != tab)
+                Fill(new Rect(area.x + 7f, area.y + 8f, 11f, 11f), Sites[i].Color);
+                if (GUI.Button(new Rect(area.x + 22f, area.y, area.width - 22f, area.height), label, tabStyle) && i != tab)
                 {
                     SoundManager.Play(Sfx.UiClick);
                     back.Push(tab);
@@ -137,6 +146,14 @@ namespace TwoMoons
                 }
             }
             if (Button(new Rect(width - 36f, 5f, 30f, 23f), "×", CloseRed)) Game.ComputerOpen = false;
+        }
+
+        static readonly GUIContent tabLabel = new GUIContent();
+
+        static GUIContent TabLabel(int site)
+        {
+            tabLabel.text = site == Talents && Game.SkillPoints > 0 ? $"{Sites[site].Tab} ({Game.SkillPoints})" : Sites[site].Tab;
+            return tabLabel;
         }
 
         void DrawToolbar(float width)
@@ -558,9 +575,11 @@ namespace TwoMoons
             siteName = TextStyle(21, Color.white, FontStyle.Bold);
             priceTag = TextStyle(17, Ink, FontStyle.Bold);
             siteSlogan = TextStyle(12, new Color(1f, 1f, 1f, 0.88f));
-            tabStyle = TextStyle(13, Ink, FontStyle.Bold);
+            tabStyle = TextStyle(12, Ink, FontStyle.Bold);
+            tabStyle.margin = tabStyle.padding = new RectOffset(0, 0, 0, 0);
             address = TextStyle(13, Muted);
 
+            EnsureReportStyles();
             var white = Rounded(6, Color.white, Color.white);
             var border = new RectOffset(6, 6, 6, 6);
             pill = TextStyle(13, Ink, FontStyle.Bold, alignment: TextAnchor.MiddleCenter);

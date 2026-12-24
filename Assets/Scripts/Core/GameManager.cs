@@ -161,6 +161,19 @@ namespace TwoMoons
         public int InfluencerMinute { get; private set; } = -1;
         public DayStats Today { get; private set; } = new DayStats();
 
+        public readonly Reviews Reviews = new Reviews();
+        const int HistoryDays = 14;
+        /// <summary>Die letzten abgeschlossenen Tage für die Statistik.</summary>
+        public readonly List<DayRecord> History = new List<DayRecord>();
+        /// <summary>Verkaufte Stück pro Ware, seit es die Statistik gibt.</summary>
+        public readonly Dictionary<ProductId, int> SoldUnits = new Dictionary<ProductId, int>();
+        public int SoldCards { get; private set; }
+
+        public DayRecord TodayRecord => new DayRecord
+        {
+            day = Day, income = Today.Income, expenses = Today.Expenses, served = Today.CustomersServed, unhappy = Today.CustomersUnhappy,
+        };
+
         readonly Dictionary<ProductId, int> prices = new Dictionary<ProductId, int>();
 
         public bool ComputerOpen;
@@ -693,6 +706,10 @@ namespace TwoMoons
             RobberyCleanupPending = data.robberyCleanupPending;
             if (policeOnSite && (Phase == GamePhase.Open || Phase == GamePhase.Closing)) PoliceScene.Create();
             if (data.today != null) Today = data.today;
+            Reviews.All.AddRange(data.reviews);
+            History.AddRange(data.history);
+            foreach (var item in data.sold) SoldUnits[(ProductId)item.type] = item.count;
+            SoldCards = data.cardsSold;
             ShowToast($"Willkommen zurück, {PlayerName}! Tag {Day}, {ClockText}.");
         }
 
@@ -808,6 +825,10 @@ namespace TwoMoons
                 var cell = ShopGrid.WorldToCell(dirt.transform.position);
                 data.dirt.Add(new SavedCell { x = cell.x, y = cell.y });
             }
+            data.reviews.AddRange(Reviews.All);
+            data.history.AddRange(History);
+            foreach (var pair in SoldUnits) data.sold.Add(new SavedCount { type = (int)pair.Key, count = pair.Value });
+            data.cardsSold = SoldCards;
             foreach (var mess in RobberyMess.Existing)
                 data.robberyMess.Add(new SavedMess { x = mess.Cell.x, y = mess.Cell.y, kind = (int)mess.Type });
             return data;
@@ -936,6 +957,7 @@ namespace TwoMoons
             Today.Income += cents;
             if (product.Category == ProductCategory.Pack) Today.PacksSold += count;
             Today.CustomersServed++;
+            SoldUnits[product.Id] = (SoldUnits.TryGetValue(product.Id, out int sold) ? sold : 0) + count;
             ShowToast($"+{Money.Format(cents)}", 2f);
             SoundManager.Play(Sfx.Register);
             AddXp(SalesXp(cents));
@@ -989,6 +1011,7 @@ namespace TwoMoons
             MoneyCents += cents;
             Today.Income += cents;
             Today.CardsSold++;
+            SoldCards++;
             Today.CustomersServed++;
             ShowToast($"{card.Name}{(grade > 0 ? $" ({Grading.Label(grade)})" : "")} verkauft: +{Money.Format(cents)}", 3f);
             SoundManager.Play(Sfx.Register);
@@ -1195,6 +1218,8 @@ namespace TwoMoons
 
         void StartNextDay()
         {
+            History.Add(TodayRecord);
+            if (History.Count > HistoryDays) History.RemoveAt(0);
             Day++;
             Today = new DayStats();
             DayTime = 0f;

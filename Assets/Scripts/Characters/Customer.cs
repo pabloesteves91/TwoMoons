@@ -70,6 +70,10 @@ namespace TwoMoons
         string speech;
         float speechUntil;
         bool complained;
+        /// <summary>Name für Bewertungen und Stammkunden; sonst erst beim Schreiben ausgedacht.</summary>
+        public string Name;
+        /// <summary>Was zuletzt bezahlt wurde.</summary>
+        string bought;
         /// <summary>Wie oft der Kunde schon ein anderes Regal gesucht hat, weil eins leer war.</summary>
         int shelfRetries;
 
@@ -169,7 +173,7 @@ namespace TwoMoons
         void PickShowcase(List<Showcase> showcases)
         {
             showcase = showcases[Random.Range(0, showcases.Count)];
-            if (!WalkNextTo(showcase.Cell)) Leave(false, "Ein Sammler ist gegangen: Er kam nicht an die Vitrine.");
+            if (!WalkNextTo(showcase.Cell)) Leave(false, "Ein Sammler ist gegangen: Er kam nicht an die Vitrine.", why: Complaint.Blocked);
             else state = State.ToShelf;
         }
 
@@ -188,12 +192,12 @@ namespace TwoMoons
             var candidates = withStock.Count > 0 ? withStock : Game.Shelves.FindAll(s => s.Category == ProductCategory.Pack);
             if (candidates.Count == 0)
             {
-                Leave(false, "Ein Kunde ist gegangen: Es gibt noch keine Regale.");
+                Leave(false, "Ein Kunde ist gegangen: Es gibt noch keine Regale.", why: Complaint.Empty);
                 return;
             }
 
             shelf = candidates[Random.Range(0, candidates.Count)];
-            if (!WalkNextTo(shelf.Cell)) Leave(false, "Ein Kunde ist gegangen: Er kam nicht ans Regal.");
+            if (!WalkNextTo(shelf.Cell)) Leave(false, "Ein Kunde ist gegangen: Er kam nicht ans Regal.", why: Complaint.Blocked);
             else state = State.ToShelf;
         }
 
@@ -281,7 +285,7 @@ namespace TwoMoons
                     if (product == null)
                     {
                         Say("Leer?! Schade …");
-                        Leave(false, "Ein Kunde ist gegangen: Das Regal war leer.");
+                        Leave(false, "Ein Kunde ist gegangen: Das Regal war leer.", why: Complaint.Empty);
                         break;
                     }
 
@@ -291,7 +295,7 @@ namespace TwoMoons
                     if (!IsThief && Random.value < Mathf.Clamp01((ratio - 1f) / PainRange))
                     {
                         Say($"{Money.Format(unitPrice)}? Viel zu teuer!");
-                        Leave(false, $"Ein Kunde fand {product.Name} zu teuer ({Money.Format(unitPrice)}).");
+                        Leave(false, $"Ein Kunde fand {product.Name} zu teuer ({Money.Format(unitPrice)}).", why: Complaint.Expensive);
                         break;
                     }
                     bargain = ratio <= BargainRatio;
@@ -313,7 +317,7 @@ namespace TwoMoons
                     itemCount = shelf.Take(product, wanted + (bargain && !IsThief ? 1 : 0));
 
                     if (itemCount == 0 && TryOtherShelf()) break;
-                    if (itemCount == 0) Leave(false, "Ein Kunde ist gegangen: Das Regal war leer.");
+                    if (itemCount == 0) Leave(false, "Ein Kunde ist gegangen: Das Regal war leer.", why: Complaint.Empty);
                     else if (IsThief) StartSneaking();
                     else JoinQueue();
                     break;
@@ -342,7 +346,7 @@ namespace TwoMoons
                     if (timer <= 0f)
                     {
                         Say("Mir reicht's, ich gehe!");
-                        Leave(false, "Ein Kunde ist gegangen: Er hat zu lange gewartet.");
+                        Leave(false, "Ein Kunde ist gegangen: Er hat zu lange gewartet.", why: Complaint.Waited);
                     }
                     break;
 
@@ -399,7 +403,7 @@ namespace TwoMoons
             for (int i = 0; i < showcase.SlotCount; i++) if (showcase.Cards[i] >= 0) filled.Add(i);
             if (filled.Count == 0)
             {
-                Leave(false, "Ein Sammler ist gegangen: Die Vitrine war leer.");
+                Leave(false, "Ein Sammler ist gegangen: Die Vitrine war leer.", why: Complaint.Empty);
                 return;
             }
 
@@ -416,7 +420,7 @@ namespace TwoMoons
             if (Random.value < Mathf.Clamp01((ratio - 1f) / PainRange))
             {
                 Say($"{Money.Format(price)} für {wanted.Name}? Nein danke!");
-                Leave(false, $"Ein Sammler fand {wanted.Name} zu teuer ({Money.Format(price)}).");
+                Leave(false, $"Ein Sammler fand {wanted.Name} zu teuer ({Money.Format(price)}).", why: Complaint.Expensive);
                 return;
             }
 
@@ -432,7 +436,7 @@ namespace TwoMoons
         {
             if (!Game.Register.TryJoin(this))
             {
-                Leave(false, "Ein Kunde ist gegangen: Die Schlange war zu lang.");
+                Leave(false, "Ein Kunde ist gegangen: Die Schlange war zu lang.", why: Complaint.Crowded);
                 return;
             }
             state = State.ToQueue;
@@ -598,6 +602,7 @@ namespace TwoMoons
             bool boughtPacks = card == null && product != null && product.Category == ProductCategory.Pack && itemCount > 0;
             if (card != null) Game.RegisterCardSale(card, unitPrice, cardGrade);
             else Game.RegisterSale(Total, itemCount, product);
+            bought = card != null ? card.Name : product.Name;
             itemCount = 0;
             card = null;
 
@@ -611,6 +616,7 @@ namespace TwoMoons
                 Game.Register.Remove(this);
                 Game.CustomerLeftHappy(bargain);
                 ReportInfluencer(true);
+                WriteReview(true);
                 hasGamed = true;
                 Couch = couch;
                 moodIcon.enabled = false;
@@ -662,7 +668,7 @@ namespace TwoMoons
             Leave(true, null, alreadyRewarded: true);
         }
 
-        void Leave(bool happy, string reason, bool alreadyRewarded = false)
+        void Leave(bool happy, string reason, bool alreadyRewarded = false, Complaint why = Complaint.None)
         {
             if (state == State.Leaving) return;
             Couch = null;
@@ -678,6 +684,7 @@ namespace TwoMoons
                 if (happy) Game.CustomerLeftHappy(bargain);
                 else Game.CustomerLeftUnhappy(reason);
                 ReportInfluencer(happy);
+                WriteReview(happy, why);
             }
 
             MaybeMakeMess();
@@ -764,6 +771,16 @@ namespace TwoMoons
             var cell = CurrentCell;
             if (ShopGrid.IsInterior(cell) && !DirtSpot.Existing.Exists(d => ShopGrid.WorldToCell(d.transform.position) == cell))
                 WorldFactory.SpawnDirt(cell);
+        }
+
+        /// <summary>Vielleicht schreibt der Kunde zu Hause eine Bewertung (Computer → Kritiken).</summary>
+        void WriteReview(bool happy, Complaint why = Complaint.None)
+        {
+            if (Game.Phase == GamePhase.MainMenu) return;
+            Name ??= Reviews.RandomName();
+            if (happy) Game.Reviews.Happy(Name, bought, bargain, complained, DirtSpot.Existing.Count, Game.Coziness, Game.Day, IsInfluencer);
+            else if (why != Complaint.None) Game.Reviews.Unhappy(Name, why, Game.Day, IsInfluencer);
+            if (Game.Reviews.All.Count > 0) Game.HintOnce("ersteKritik", "Die erste Bewertung über deinen Laden ist online! Computer → Kritiken.");
         }
 
         void ReportInfluencer(bool happy)

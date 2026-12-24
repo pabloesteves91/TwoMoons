@@ -11,5 +11,8 @@ namespace TwoMoons
             string euros = (abs / 100).ToString("#,0", System.Globalization.CultureInfo.InvariantCulture).Replace(',', '.');
             return $"{sign}{euros},{abs % 100:00} €";
         }
+
+        /// <summary>Ohne Cent, z. B. für Achsen: 1.500 €.</summary>
+        public static string Whole(int cents) => Format(cents).Replace(",00", "");
     }
 }
