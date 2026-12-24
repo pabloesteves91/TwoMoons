@@ -131,14 +131,7 @@ def counter():
 @model
 def register():
     m = counter_base(Model("register"))
-    m.box((-0.04, 0.02, 0.86), (0.46, 0.42, 0.12), "greyDark", bevel=0.025)
-    m.box((-0.04, 0.05, 0.98), (0.4, 0.3, 0.16), "grey", bevel=0.03, taper=0.85)
-    for i in range(3):
-        for j in range(2):
-            m.box((-0.14 + i * 0.08, 0.2, 0.96 + j * 0.05), (0.05, 0.03, 0.03), "white" if i < 2 else "green", bevel=0.008)
-    m.cyl((-0.04, 0.02, 1.08), 0.025, 0.1, "greyDark", sides=10)
-    m.box((-0.04, 0.0, 1.2), (0.36, 0.05, 0.2), "black", bevel=0.02, rot=(8, 0, 0))
-    m.box((-0.04, -0.03, 1.2), (0.3, 0.012, 0.14), "screenGreen", bevel=0, rot=(8, 0, 0))
+    house.into(m, "shop/cash-register-self", (-0.02, 0.04, 0.8), 0, (0.64, 0.64, 0.66), {"purple": "metal", "blueLight": "metal", "grey": "metal", "yellow": "gold", "white": "screenGreen"})
     # Kartenlesegerät und Klingel
     m.box((0.33, -0.2, 0.84), (0.13, 0.2, 0.05), "black", bevel=0.015, rot=(14, 0, 0))
     m.box((0.33, -0.17, 0.875), (0.09, 0.07, 0.01), "screen", bevel=0, rot=(14, 0, 0))
@@ -150,21 +143,12 @@ def register():
 @model
 def computer():
     m = Model("computer")
-    m.box((0, 0.02, 0.62), (0.96, 0.68, 0.06), "wood", bevel=0.015)
-    for x in (-0.4, 0.4):
-        m.box((x, 0.02, 0.3), (0.07, 0.6, 0.6), "woodDark", bevel=0.015)
-    m.box((0.22, 0.05, 0.46), (0.34, 0.56, 0.26), "woodLight", bevel=0.015)
-    m.box((0.22, -0.24, 0.46), (0.12, 0.03, 0.03), "gold", bevel=0.01)
-    m.cyl((-0.08, 0.16, 0.67), 0.12, 0.03, "greyDark")
-    m.box((-0.08, 0.18, 0.76), (0.06, 0.04, 0.18), "greyDark", bevel=0.01)
-    m.box((-0.08, 0.14, 1.0), (0.62, 0.06, 0.4), "black", bevel=0.025)
-    m.box((-0.08, 0.105, 1.01), (0.55, 0.012, 0.33), "screen", bevel=0)
+    house.into(m, "furniture/desk", (-0.47, -0.33, 0), 180, (1.31, 1.8, 1.71), {"metal": "gold"})
+    house.into(m, "furniture/computerScreen", (-0.41, 0.1, 0.65), 180, (1.7, 1.7, 1.75), {"metal": "screen"})
     for i, w in enumerate((0.34, 0.24, 0.4)):
-        m.box((-0.3 + w / 2, 0.096, 1.1 - i * 0.09), (w, 0.008, 0.035), "blueDark", bevel=0)
-    m.box((-0.12, -0.12, 0.665), (0.4, 0.15, 0.03), "white", bevel=0.01)
-    for i in range(3):
-        m.box((-0.12, -0.17 + i * 0.045, 0.685), (0.35, 0.03, 0.012), "grey", bevel=0.004)
-    m.ball((0.2, -0.12, 0.66), 0.045, "white", scale=(0.75, 1.1, 0.7), cut_below=0)
+        m.box((-0.33 + w / 2, 0.203 - i * 0.012, 1.08 - i * 0.09), (w, 0.012, 0.035), "blueDark", bevel=0, rot=(-8, 0, 0))
+    house.into(m, "furniture/computerKeyboard", (-0.34, -0.21, 0.65), 180, (1.6, 1.5, 1.5), {"metalDark": "white", "metalMedium": "grey"})
+    house.into(m, "furniture/computerMouse", (0.23, -0.19, 0.65), 180, (2, 1.5, 2), {"metalDark": "white"})
     m.lathe((0.36, 0.12, 0.65), [(0.035, 0), (0.045, 0.1), (0.035, 0.1), (0.03, 0.02)], "red", sides=16)
     return m
 
@@ -187,26 +171,19 @@ def packTable():
 
 # ---------- Regale ----------
 
-def shelf_frame(m, frame, board, back, height=1.36, boards=(0.1, 0.5, 0.9)):
-    for x in (-0.45, 0.45):
-        m.box((x, 0, height / 2), (0.05, 0.44, height), frame, bevel=0.012)
-    m.box((0, 0.2, height / 2 + 0.03), (0.88, 0.03, height - 0.08), back, bevel=0)
-    for z in boards:
-        m.box((0, 0, z), (0.88, 0.42, 0.04), board, bevel=0.008)
-        m.box((0, -0.215, z + 0.015), (0.88, 0.02, 0.05), frame, bevel=0.006)
-    m.box((0, 0, height), (0.98, 0.48, 0.06), frame, bevel=0.018)
-    m.box((0, 0.02, 0.04), (0.88, 0.38, 0.08), frame, bevel=0)
-    return m
+def shelf_frame(m, color):
+    """Bretter bei 0,12 / 0,52 / 0,92 – darauf steht die Ware (WorldFactory.ShelfRow)."""
+    return house.into(m, "furniture/bookcaseClosedWide", (-0.46, -0.235, 0), 180, (1.15, 1.88, 1.675), {"wood": color})
 
 
 @model
 def shelf():
-    return shelf_frame(Model("shelf"), "woodDark", "wood", "woodLight")
+    return shelf_frame(Model("shelf"), "wood")
 
 
 @model
 def accessoryStand():
-    m = shelf_frame(Model("accessoryStand"), "teal", "white", "cream")
+    m = shelf_frame(Model("accessoryStand"), "teal")
     m.box((0, -0.2, 1.46), (0.6, 0.05, 0.18), "gold", bevel=0.02)
     for i, c in enumerate(("red", "white", "blue")):
         m.box((-0.16 + i * 0.16, -0.232, 1.46), (0.08, 0.012, 0.11), c, bevel=0)
@@ -215,7 +192,7 @@ def accessoryStand():
 
 @model
 def printShelf():
-    m = shelf_frame(Model("printShelf"), "greyDark", "grey", "white")
+    m = shelf_frame(Model("printShelf"), "metalDark")
     m.box((0, -0.2, 1.46), (0.5, 0.05, 0.18), "orange", bevel=0.02)
     m.prism((0, -0.235, 1.46), [(-0.06, -0.035), (0, -0.07), (0.06, -0.035), (0.06, 0.035), (0, 0.07), (-0.06, 0.035)], 0.02, "white")
     return m
@@ -732,27 +709,15 @@ def beanBag():
 
 @model
 def arcade():
-    m = Model("arcade")
-    for x in (-0.36, 0.36):
-        # Seitenteile mit typischem Automaten-Profil
-        profile = [(-0.36, 0.02), (0.32, 0.02), (0.32, 1.62), (-0.2, 1.62), (-0.26, 1.42), (-0.1, 1.34), (-0.02, 0.92), (-0.36, 0.78)]
-        m.prism((x, 0, 0), profile, 0.06, "blueDark", rot=(0, 0, 90))
-    m.box((0, -0.2, 0.39), (0.66, 0.24, 0.74), "blue", bevel=0)
-    m.box((0, 0.1, 0.8), (0.66, 0.4, 1.56), "blueDark", bevel=0)
-    m.box((0, -0.19, 0.84), (0.66, 0.33, 0.05), "black", bevel=0.01, rot=(20, 0, 0))
-    m.box((0, -0.095, 1.13), (0.66, 0.03, 0.44), "black", bevel=0, rot=(-14, 0, 0))
-    m.box((0, -0.115, 1.13), (0.54, 0.015, 0.34), "screen", bevel=0, rot=(-14, 0, 0))
-    m.box((-0.1, -0.13, 1.17), (0.09, 0.01, 0.08), "neonPink", bevel=0, rot=(-14, 0, 0))
-    m.box((0.12, -0.125, 1.06), (0.09, 0.01, 0.06), "signalRed", bevel=0, rot=(-14, 0, 0))
-    m.box((0, -0.235, 1.52), (0.66, 0.03, 0.17), "neonPink", bevel=0, rot=(-16, 0, 0))
-    m.prism((0, -0.26, 1.52), star(0, 0, 0.07), 0.02, "yellow", rot=(-16, 0, 0))
-    m.cyl((-0.16, -0.22, 0.91), 0.012, 0.11, "metal", sides=8, bevel=0)
-    m.ball((-0.16, -0.22, 0.98), 0.035, "red", detail=2)
-    for i, c in enumerate(("yellow", "green", "red")):
-        m.cyl((0.04 + i * 0.1, -0.22 - 0.02 * (i % 2), 0.88), 0.03, 0.03, c, rot=(20, 0, 0), sides=14, bevel=0.006)
-    m.box((0, -0.325, 0.42), (0.2, 0.02, 0.26), "black", bevel=0.01)
-    for x in (-0.045, 0.045):
-        m.box((x, -0.337, 0.48), (0.03, 0.01, 0.05), "signalRed", bevel=0)
+    m = house.into(Model("arcade"), "arcade/arcade-machine", (0, 0.03, 0), 0, (2.05, 1.45, 2.2), {
+        "teal": "blue", "green": "blue", "greenDark": "blue", "greyDark": "blueDark", "purple": "blueDark", "grey": "metal", "white": "screen"})
+    m.box((0, -0.236, 1.43), (0.72, 0.02, 0.24), "neonPink", bevel=0)
+    m.prism((0, -0.25, 1.43), star(0, 0, 0.1), 0.02, "yellow")
+    # Kleines Spiel auf dem Bildschirm
+    for x, z, w, h, c in ((-0.14, 1.0, 0.1, 0.09, "neonPink"), (0.1, 0.93, 0.08, 0.08, "yellow"), (0.02, 0.82, 0.4, 0.03, "blueDark")):
+        m.box((x, -0.098 - (0.925 - z) * 0.21 - 0.004, z), (w, 0.012, h), c, bevel=0, rot=(-12, 0, 0))
+    for x, c in ((-0.256, "red"), (0.103, "yellow")):
+        m.cyl((x, -0.305, 0.885), 0.035, 0.03, c, sides=14, bevel=0.006)
     return m
 
 
@@ -839,26 +804,9 @@ def evidenceMarker():
 
 @model
 def policeCar():
-    m = Model("policeCar")
-    m.box((0, 0, 0.36), (2.0, 0.84, 0.32), "white", bevel=0.09, segments=3)
-    m.box((0, 0, 0.35), (2.02, 0.86, 0.1), "blue", bevel=0.02)
-    m.box((-0.05, 0, 0.66), (1.06, 0.74, 0.36), "white", bevel=0.09, taper=0.8, segments=3)
-    m.box((-0.05, -0.335, 0.66), (0.78, 0.03, 0.2), "black", bevel=0.01, rot=(-11, 0, 0))
-    m.box((-0.05, 0.335, 0.66), (0.78, 0.03, 0.2), "black", bevel=0.01, rot=(11, 0, 0))
-    m.box((-0.05, -0.345, 0.66), (0.05, 0.04, 0.22), "white", bevel=0, rot=(-11, 0, 0))
-    m.box((0.44, 0, 0.67), (0.03, 0.56, 0.22), "black", bevel=0.01, rot=(0, -17, 0))
-    m.box((-0.54, 0, 0.67), (0.03, 0.56, 0.22), "black", bevel=0.01, rot=(0, 17, 0))
-    m.box((-0.05, 0, 0.87), (0.16, 0.5, 0.05), "greyDark", bevel=0.01)
-    m.box((-0.05, -0.15, 0.92), (0.14, 0.2, 0.08), "signalBlue", bevel=0.02)
-    m.box((-0.05, 0.15, 0.92), (0.14, 0.2, 0.08), "signalRed", bevel=0.02)
-    for y in (-0.28, 0.28):
-        m.box((-1.0, y, 0.4), (0.03, 0.16, 0.09), "signalRed", bevel=0.01)
-        m.box((1.0, y, 0.4), (0.03, 0.16, 0.09), "lamp", bevel=0.01)
-    for x in (-0.62, 0.62):
-        for y in (-0.4, 0.4):
-            m.cyl((x, y, 0.18), 0.18, 0.13, "black", rot=(90, 0, 0), sides=24, bevel=0.025)
-            m.cyl((x, y * 1.02, 0.18), 0.1, 0.14, "metal", rot=(90, 0, 0), sides=18, bevel=0.01)
-    return m
+    """Fährt nach +X."""
+    return house.into(Model("policeCar"), "car/police", (0, 0, 0), 90, (0.62, 0.65, 0.68), {
+        "window": "navy", "grey": "white", "cream": "white", "blue": "signalBlue", "red": "signalRed", "orange": "signalRed", "yellow": "lamp", "gold": "lamp"})
 
 
 # Figuren: siehe characters.py. Teppiche, Flecken und Kunstrasen bleiben flache Bilder auf dem Boden.
