@@ -61,8 +61,8 @@ namespace TwoMoons
             {
                 float distance = Vector2.Distance(position, candidate.transform.position);
                 if (distance > InteractRange || candidate.GetPrompt(this) == null) continue;
-                // Was man wirklich benutzen kann, hat Vorrang vor reinen Infos.
-                float score = distance + (candidate.CanInteract(this) ? 0f : InteractRange);
+                // Was man wirklich benutzen kann, hat Vorrang vor reinen Infos und vor der Katze.
+                float score = distance + (candidate.CanInteract(this) && !(candidate is ShopCat) ? 0f : InteractRange);
                 if (score < bestScore)
                 {
                     best = candidate;

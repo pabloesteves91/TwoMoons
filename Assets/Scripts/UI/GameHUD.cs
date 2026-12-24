@@ -156,7 +156,7 @@ namespace TwoMoons
             GUI.Label(new Rect(rect.x + 8f, rect.y + 4f, size.x + 4f, size.y), content, UiKit.Bold);
         }
 
-        /// <summary>Sprechblasen über Kunden, die gerade etwas sagen (verärgert, zu teuer …).</summary>
+        /// <summary>Sprechblasen über Kunden und Katze, die gerade etwas sagen (verärgert, zu teuer …).</summary>
         void DrawSpeechBubbles()
         {
             var camera = Camera.main;
@@ -164,11 +164,14 @@ namespace TwoMoons
             float scale = Screen.height / UiKit.VirtualHeight;
             var style = new GUIStyle(UiKit.Bold) { alignment = TextAnchor.MiddleCenter, wordWrap = false, fontSize = 13 };
             style.normal.textColor = new Color(0.15f, 0.08f, 0.06f);
-            foreach (var customer in Customer.Active)
+            foreach (var customer in Customer.Active) DrawBubble(customer.Speech, customer.transform.position, 1.85f);
+            if (Game.Cat != null) DrawBubble(Game.Cat.Speech, Game.Cat.transform.position, 0.75f);
+
+            void DrawBubble(string speech, Vector3 speaker, float height)
             {
-                string speech = customer.Speech;
-                if (speech == null) continue;
-                var screen = camera.WorldToScreenPoint(View3D.Above(customer.transform.position, 1.85f));
+                if (speech == null) return;
+                var screen = camera.WorldToScreenPoint(View3D.Above(speaker, height));
+                if (screen.z <= 0f) return; // hinter der Kamera (Ich-Perspektive)
                 float x = screen.x / scale, y = (Screen.height - screen.y) / scale;
                 var size = style.CalcSize(new GUIContent(speech));
                 var bubble = new Rect(x - size.x / 2f - 8f, y - size.y - 10f, size.x + 16f, size.y + 8f);

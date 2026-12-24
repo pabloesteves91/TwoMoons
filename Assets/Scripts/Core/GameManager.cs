@@ -288,6 +288,7 @@ namespace TwoMoons
                 int cozy = 0;
                 foreach (var deco in Decos) cozy += FurnitureCatalog.Get(deco.Type).Cozy;
                 if (Upgrades.Has(Upgrade.AirCon)) cozy += 5;
+                if (Cat != null) cozy += CatCoziness;
                 return Mathf.Max(0, cozy - DirtSpot.Existing.Count);
             }
         }
@@ -462,6 +463,33 @@ namespace TwoMoons
                 return;
             }
             Cutscenes.Play(cutscene, then);
+        }
+
+        // ---------- Ladenkatze ----------
+
+        const string CatStory = "ladenkatze";
+        const int CatLevel = 2, CatCoziness = 3;
+        /// <summary>Läuft im Laden herum, sobald sie eingezogen ist (sonst null).</summary>
+        public ShopCat Cat { get; private set; }
+        int catPettedDay;
+
+        /// <summary>Am ersten Morgen ab Store-Level 2 zieht Luna ein.</summary>
+        void WelcomeCat()
+        {
+            if (StoreLevel < CatLevel || !seenStories.Add(CatStory)) return;
+            Cat = WorldFactory.SpawnCat();
+            string news = $"Eine Katze ist durch die offene Tür spaziert und will offenbar bleiben. Du nennst sie {ShopCat.Name}.";
+            if (DialogLines == null) ShowDialog(new[] { news, $"Streichle sie mit [E]. Gemütlichkeit +{CatCoziness}, und Kunden mögen sie auch." });
+            else ShowToast(news, 8f);
+        }
+
+        /// <summary>Einmal am Tag bringt Streicheln etwas Ruf.</summary>
+        public void CatPetted()
+        {
+            if (catPettedDay == Day) return;
+            catPettedDay = Day;
+            ChangeReputation(1);
+            ShowToast($"{ShopCat.Name} schnurrt. Ruf +1");
         }
 
         bool IsDemo => Phase == GamePhase.MainMenu;
@@ -664,6 +692,8 @@ namespace TwoMoons
             // Passt der gespeicherte Kapitel-Fortschritt nicht zum Level (ältere Spielstände), beginnt das Kapitel neu.
             ChapterProgress.Restore(StoreLevel, data.chapter == StoreLevel ? data.questProgress : null);
             if (data.seenStories != null) foreach (var id in data.seenStories) seenStories.Add(id);
+            catPettedDay = data.catPettedDay;
+            if (seenStories.Contains(CatStory)) Cat = WorldFactory.SpawnCat();
             Tournament.LoadFrom(data.tournament);
             foreach (var saved in data.printers)
             {
@@ -834,6 +864,7 @@ namespace TwoMoons
             }
             data.reviews.AddRange(Reviews.All);
             Regulars.Save(data);
+            data.catPettedDay = catPettedDay;
             data.onlineListings.AddRange(Online.Listings);
             data.history.AddRange(History);
             foreach (var pair in SoldUnits) data.sold.Add(new SavedCount { type = (int)pair.Key, count = pair.Value });
@@ -1274,6 +1305,7 @@ namespace TwoMoons
                     "Absperrband abnehmen, Beweis-Markierungen einsammeln, Durcheinander aufräumen und die Flecken wegputzen. Erst dann kannst du öffnen.",
                 });
             }
+            WelcomeCat();
             RobberyMinute = Robbery.RollForToday(lastRobberyDay);
 
             // Automatisch speichern, jeden Morgen nach dem Schlafen.

@@ -115,6 +115,15 @@ namespace TwoMoons
             return null;
         }
 
+        /// <summary>Ladenkatze; hat kein flaches Bild, nur das 3D-Modell.</summary>
+        public static ShopCat SpawnCat()
+        {
+            var cat = new GameObject("Ladenkatze");
+            cat.transform.SetParent(Root);
+            cat.transform.position = ShopGrid.CellToWorld(FreeFloorCell() ?? ShopGrid.DoorCell);
+            return cat.AddComponent<ShopCat>();
+        }
+
         public static void SpawnDirtSomewhere()
         {
             for (int attempt = 0; attempt < 20; attempt++)
