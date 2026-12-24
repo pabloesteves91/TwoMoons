@@ -357,6 +357,8 @@ def bedroom(s, kid=None, door=82):
     planks(m, -3.2, 5.4, -3.4, back, ("wood", "woodDark", "wood", "woodRed"))
     back_wall(m, back, -3.1, 5.4, 3, "blueDark", [(-0.15, 1.35, 1.05, 2.35), (1.95, 2.85, 0, 2.15)])
     m.box((-3.1, -0.5, 1.5), (0.12, 5, 3), "blueDark", bevel=0)
+    m.box((1.15, back, 3.4), (8.5, 0.12, 0.8), "blueDark", bevel=0)  # über der Leiste: Die Kamera sieht anfangs so hoch
+    m.box((-3.1, -0.5, 3.4), (0.12, 5, 0.8), "blueDark", bevel=0)
     for x in (1.95, 2.85):
         m.box((x, back, 1.08), (0.09, 0.2, 2.16), "cream", bevel=0.015)
     m.box((2.4, back, 2.17), (1.0, 0.2, 0.09), "cream", bevel=0.015)
