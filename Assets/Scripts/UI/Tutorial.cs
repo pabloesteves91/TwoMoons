@@ -164,6 +164,7 @@ namespace TwoMoons
             var step = steps[stepIndex];
             // Wenn möglich unten links; ist ein großes Fenster offen, als breiter Balken unten links darunter.
             bool below = GameHUD.BigWindowOpen;
+            if (Game.ComputerOpen) GUI.depth = -1; // vor dem Browser
             var area = new Rect(UiKit.Margin, 0f, below ? 580f : 320f, 0f);
             var content = new GUIContent(step.Text);
             float textHeight = UiKit.Text.CalcHeight(content, area.width - 28f);

@@ -5,6 +5,7 @@ namespace TwoMoons
     /// <summary>
     /// Kamera wie bei den Sims: schräg von oben, der ganze Laden passt bei jeder Fenstergröße ins Bild.
     /// Mausrad = heranzoomen (folgt dann der Spielfigur), rechte Maustaste ziehen = drehen.
+    /// Am Computer fährt sie vor den Bildschirm (Ich-Perspektive) und danach wieder zurück.
     /// </summary>
     [RequireComponent(typeof(Camera))]
     public class CameraFit : MonoBehaviour
@@ -17,18 +18,27 @@ namespace TwoMoons
         const float TopMargin = 0.08f;
         const float BottomMargin = 0.06f;
         const float SideMargin = 0.015f;
+        /// <summary>Dauer der Fahrt zum Computer in Sekunden.</summary>
+        const float ComputerSeconds = 0.7f;
+        const float NearShop = 1f, NearComputer = 0.1f;
+
+        /// <summary>Die Kamera steht still vor dem Bildschirm.</summary>
+        public static bool AtComputer { get; private set; }
 
         Camera cam;
         float yaw, targetYaw;
         float zoom = 1f, targetZoom = 1f;
         Vector3 focus;
+        /// <summary>0 = Laden, 1 = vor dem Computer.</summary>
+        float atComputer;
+        bool playerHidden;
 
         void Awake()
         {
             cam = GetComponent<Camera>();
             cam.orthographic = false;
             cam.fieldOfView = FieldOfView;
-            cam.nearClipPlane = 1f;
+            cam.nearClipPlane = NearShop;
             cam.farClipPlane = 120f;
         }
 
@@ -60,6 +70,28 @@ namespace TwoMoons
             float follow = Mathf.InverseLerp(1f, 0.75f, zoom);
             focus = Vector3.Lerp(focus, player, smooth);
             transform.position = Vector3.Lerp(center, View3D.Above(focus, 0.5f), follow) - transform.forward * (distance * zoom);
+            MoveToComputer(game);
+        }
+
+        /// <summary>Überblendet von der normalen Kamera zum Platz vor dem Bildschirm.</summary>
+        void MoveToComputer(GameManager game)
+        {
+            atComputer = Mathf.MoveTowards(atComputer, game != null && game.ComputerOpen ? 1f : 0f, Time.unscaledDeltaTime / ComputerSeconds);
+            AtComputer = atComputer >= 1f;
+            // Sonst flöge die Kamera durch den Kopf der Figur.
+            bool hide = atComputer > 0.35f;
+            if (hide != playerHidden && game != null && game.Player != null)
+            {
+                playerHidden = hide;
+                foreach (var view in game.Player.GetComponentsInChildren<View3D>(true)) view.enabled = !hide;
+            }
+
+            float blend = Mathf.SmoothStep(0f, 1f, atComputer);
+            cam.fieldOfView = Mathf.Lerp(FieldOfView, Computer.FieldOfView, blend);
+            cam.nearClipPlane = Mathf.Lerp(NearShop, NearComputer, blend);
+            if (blend <= 0f) return;
+            Computer.Eye(cam.aspect, out var position, out var rotation);
+            transform.SetPositionAndRotation(Vector3.Lerp(transform.position, position, blend), Quaternion.Slerp(transform.rotation, rotation, blend));
         }
 
         /// <summary>Kleinster Abstand, bei dem alle Ecken des Ladens zwischen den Rändern liegen (direkt ausgerechnet).</summary>

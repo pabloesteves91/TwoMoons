@@ -17,10 +17,8 @@ namespace TwoMoons
         const float PanelWidth = 330f;
 
         GUIStyle panel, text, bold, title, prompt, hint, button;
-        Vector2 orderScroll;
         bool questsExpanded;
-        /// <summary>Computer-Tab: 0 = Ware, 1 = Einrichtung, 2 = Preise, 3 = Level.</summary>
-        int computerTab;
+        ComputerUI computer;
         PauseScreen pauseScreen;
 
         static GameManager Game => GameManager.Instance;
@@ -28,6 +26,8 @@ namespace TwoMoons
         static bool InGame =>
             Game.Phase != GamePhase.MainMenu && Game.Phase != GamePhase.CharacterSelect && Game.Phase != GamePhase.Intro &&
             !Game.CutscenePlaying;
+
+        void Awake() => computer = new ComputerUI();
 
         void Update()
         {
@@ -68,10 +68,11 @@ namespace TwoMoons
             else
             {
                 topBarTip = null;
-                DrawToasts(width, Margin);
+                if (Game.ComputerOpen) computer.Draw(ShowTestTools ? AskTestUnlock : (System.Action)null);
+                // Am Computer unten rechts wie Benachrichtigungen, damit Tabs und [×] frei bleiben.
+                DrawToasts(width, Game.ComputerOpen ? VirtualHeight - Margin - ToastsHeight() : Margin);
             }
 
-            if (Game.ComputerOpen) DrawComputer(width);
             if (Game.Phase == GamePhase.Summary) DrawSummary(width);
             if (Game.DialogLines != null) DrawDialog(width);
             if (Game.LevelUpShown > 0) DrawLevelUp(width);
@@ -500,6 +501,23 @@ namespace TwoMoons
             SoundManager.Play(Sfx.UiClick);
         }
 
+        /// <summary>Vom Computer aus: gleiche doppelte Nachfrage wie im Pause-Menü.</summary>
+        void AskTestUnlock()
+        {
+            Game.ComputerOpen = false;
+            Game.PauseOpen = true;
+            pauseScreen = PauseScreen.TestUnlock;
+        }
+
+        float ToastHeight(GUIContent content) => Mathf.Max(28f, panel.CalcHeight(content, PanelWidth));
+
+        float ToastsHeight()
+        {
+            float height = 0f;
+            foreach (var toast in Game.Toasts) height += ToastHeight(new GUIContent(toast.Text)) + 4f;
+            return height;
+        }
+
         /// <summary>Meldungen rechts unter der Aufgabenliste, damit sie den Laden nicht verdecken.</summary>
         void DrawToasts(float width, float top)
         {
@@ -507,7 +525,7 @@ namespace TwoMoons
             foreach (var toast in Game.Toasts)
             {
                 var content = new GUIContent(toast.Text);
-                float height = Mathf.Max(28f, panel.CalcHeight(content, PanelWidth));
+                float height = ToastHeight(content);
                 GUI.Box(new Rect(width - PanelWidth - Margin, y, PanelWidth, height), content, panel);
                 y += height + 4f;
             }
@@ -559,414 +577,6 @@ namespace TwoMoons
 
         /// <summary>Ein großes Fenster (Computer, Sammelbuch …) ist offen – das Tutorial weicht dann nach unten aus.</summary>
         public static bool BigWindowOpen { get; private set; }
-
-        void DrawComputer(float width)
-        {
-            // Höchstens so hoch wie der Bildschirm; der Inhalt lässt sich scrollen.
-            float height = Mathf.Min(VirtualHeight - 100f, 380f);
-            var area = new Rect((width - 580f) / 2f, 60f, 580f, height);
-            GUI.Box(area, GUIContent.none, panel);
-            GUILayout.BeginArea(new Rect(area.x + 16f, area.y + 12f, area.width - 32f, area.height - 24f));
-
-            GUILayout.BeginHorizontal();
-            GUILayout.Label("Computer", title);
-            GUILayout.FlexibleSpace();
-            GUILayout.Label($"Geld: {Money.Format(Game.MoneyCents)}", bold);
-            GUILayout.EndHorizontal();
-
-            GUILayout.BeginHorizontal();
-            string[] tabs = { "Ware", "Einrichtung", "Preise", "Team", "Level", Game.SkillPoints > 0 ? $"Talente ({Game.SkillPoints})" : "Talente" };
-            for (int i = 0; i < tabs.Length; i++)
-            {
-                GUI.color = computerTab == i ? Color.white : UiKit.Dimmed;
-                if (Button(tabs[i], GUILayout.Height(30f))) computerTab = i;
-            }
-            GUI.color = Color.white;
-            GUILayout.EndHorizontal();
-            GUILayout.Space(8f);
-
-            orderScroll = GUILayout.BeginScrollView(orderScroll);
-            if (computerTab == 2) DrawPriceList();
-            else if (computerTab == 3) DrawTeam();
-            else if (computerTab == 4) DrawLevelList();
-            else if (computerTab == 5) DrawSkills();
-            else DrawOrderList(computerTab == 0 ? Catalog.Orders : Catalog.Furnishings);
-            GUILayout.EndScrollView();
-
-            GUILayout.Space(6f);
-            if (Button("Schließen [Esc]", GUILayout.Height(32f))) Game.ComputerOpen = false;
-            GUILayout.EndArea();
-        }
-
-        void DrawOrderList(OrderOption[] options)
-        {
-            GUILayout.Label(options == Catalog.Orders
-                ? "Lieferung: sofort an den Eingang"
-                : "Lieferung sofort · mit [B] aufstellen · Deko macht den Laden gemütlicher", hint);
-            if (options == Catalog.Orders) DrawAuction();
-            if (options == Catalog.Furnishings)
-            {
-                DrawStorageOffer();
-                DrawExtension();
-                DrawUpgrades();
-            }
-            foreach (var option in options)
-            {
-                bool locked = option.MinLevel > Game.StoreLevel;
-                GUILayout.BeginHorizontal();
-                GUI.color = locked ? UiKit.Dimmed : Color.white;
-                GUILayout.BeginVertical();
-                GUILayout.Label($"{option.Name} – {Money.Format(Game.CostOf(option))}", bold);
-                GUILayout.Label(option.Description, text);
-                GUILayout.EndVertical();
-                GUI.color = Color.white;
-                GUILayout.FlexibleSpace();
-                if (locked)
-                {
-                    GUILayout.Label($"ab Level {option.MinLevel}", hint, GUILayout.Width(90f), GUILayout.Height(36f));
-                }
-                else
-                {
-                    GUI.enabled = Game.MoneyCents >= Game.CostOf(option);
-                    if (Button("Kaufen", GUILayout.Width(90f), GUILayout.Height(36f))) Game.Order(option);
-                    GUI.enabled = true;
-                }
-                GUILayout.EndHorizontal();
-                GUILayout.Space(8f);
-            }
-        }
-
-        /// <summary>Lagerraum: eine Tür in der linken Wand, kein Möbelstück zum Aufstellen.</summary>
-        void DrawStorageOffer()
-        {
-            GUILayout.BeginHorizontal();
-            GUILayout.BeginVertical();
-            GUILayout.Label($"Lagerraum – {Money.Format(GameManager.StorageCost)}", bold);
-            GUILayout.Label(Game.StorageBuilt
-                ? "Gebaut: die Tür in der linken Wand."
-                : "Tür in der linken Wand: Kartons einlagern, du und dein Mitarbeiter holt dort Nachschub", text);
-            GUILayout.EndVertical();
-            GUILayout.FlexibleSpace();
-            if (Game.StorageBuilt)
-                GUILayout.Label("gebaut", hint, GUILayout.Width(90f), GUILayout.Height(36f));
-            else
-            {
-                GUI.enabled = Game.MoneyCents >= GameManager.StorageCost;
-                if (Button("Bauen", GUILayout.Width(90f), GUILayout.Height(36f))) Game.BuildStorage();
-                GUI.enabled = true;
-            }
-            GUILayout.EndHorizontal();
-            GUILayout.Space(8f);
-        }
-
-        /// <summary>Ladenerweiterung: kein Möbelstück, sondern ein Umbau – deshalb ein eigener Eintrag.</summary>
-        void DrawExtension()
-        {
-            bool locked = Game.StoreLevel < GameManager.ExtensionLevel;
-            GUILayout.BeginHorizontal();
-            GUI.color = locked ? UiKit.Dimmed : Color.white;
-            GUILayout.BeginVertical();
-            GUILayout.Label($"Ladenerweiterung – {Money.Format(GameManager.ExtensionCost)}", bold);
-            GUILayout.Label(ShopGrid.Expanded
-                ? "Der Laden ist vergrößert."
-                : "Der Laden wird nach rechts 10 Felder breiter · Umbau nur morgens vor Ladenöffnung", text);
-            GUILayout.EndVertical();
-            GUI.color = Color.white;
-            GUILayout.FlexibleSpace();
-            if (ShopGrid.Expanded)
-                GUILayout.Label("gebaut", hint, GUILayout.Width(90f), GUILayout.Height(36f));
-            else if (locked)
-                GUILayout.Label($"ab Level {GameManager.ExtensionLevel}", hint, GUILayout.Width(90f), GUILayout.Height(36f));
-            else
-            {
-                GUI.enabled = Game.MoneyCents >= GameManager.ExtensionCost && Game.Phase == GamePhase.Preparation;
-                if (Button("Bauen", GUILayout.Width(90f), GUILayout.Height(36f))) Game.BuildExtension();
-                GUI.enabled = true;
-            }
-            GUILayout.EndHorizontal();
-            GUILayout.Space(8f);
-        }
-
-        /// <summary>Teure, dauerhafte Laden-Upgrades.</summary>
-        void DrawUpgrades()
-        {
-            GUILayout.Label("Laden-Upgrades", bold);
-            foreach (var upgrade in Upgrades.All)
-            {
-                bool owned = Game.Upgrades.Has(upgrade.Id);
-                bool locked = upgrade.MinLevel > Game.StoreLevel;
-                GUILayout.BeginHorizontal();
-                GUI.color = locked ? UiKit.Dimmed : Color.white;
-                GUILayout.BeginVertical();
-                GUILayout.Label($"{upgrade.Name} – {Money.Format(upgrade.Cost)}", bold);
-                GUILayout.Label(upgrade.Description, text);
-                GUILayout.EndVertical();
-                GUI.color = Color.white;
-                GUILayout.FlexibleSpace();
-                if (owned) GUILayout.Label("eingebaut", hint, GUILayout.Width(90f), GUILayout.Height(36f));
-                else if (locked) GUILayout.Label($"ab Level {upgrade.MinLevel}", hint, GUILayout.Width(90f), GUILayout.Height(36f));
-                else
-                {
-                    GUI.enabled = Game.MoneyCents >= upgrade.Cost;
-                    if (Button("Kaufen", GUILayout.Width(90f), GUILayout.Height(36f))) Game.BuyUpgrade(upgrade);
-                    GUI.enabled = true;
-                }
-                GUILayout.EndHorizontal();
-            }
-            GUILayout.Space(8f);
-        }
-
-        string auctionMessage;
-
-        /// <summary>Sammler-Auktion (jeden 7. Tag ab Level 5) oben im Ware-Tab.</summary>
-        void DrawAuction()
-        {
-            if (Game.StoreLevel < Auction.MinLevel) return;
-            if (Game.AuctionLots.Count == 0)
-            {
-                GUILayout.Label($"Sammler-Auktion: nächste an Tag {Auction.NextAuctionDay(Game.Day)}", hint);
-                GUILayout.Space(6f);
-                return;
-            }
-            GUI.color = UiKit.Gold;
-            GUILayout.Label("Sammler-Auktion – heute!", bold);
-            GUI.color = Color.white;
-            GUILayout.Label("Biete mit – die anderen Sammler steigen irgendwann aus. Wer zuletzt bietet, gewinnt.", hint);
-            foreach (var lot in Game.AuctionLots)
-            {
-                var card = lot.Card;
-                if (card == null) continue;
-                GUILayout.BeginHorizontal();
-                var cardRect = GUILayoutUtility.GetRect(42f, 56f, GUILayout.Width(42f), GUILayout.Height(56f));
-                if (lot.grade > 0) CardUI.DrawSlab(cardRect, card, lot.grade);
-                else CardUI.Draw(cardRect, card, true);
-                GUILayout.BeginVertical();
-                string grade = lot.grade > 0 ? Grading.Label(lot.grade) : "unbewertet";
-                GUILayout.Label($"{card.Name} · {grade} · Wert {Money.Format(lot.Value)}", bold);
-                string status = lot.state == 1 ? $"Gewonnen für {Money.Format(lot.price)}!"
-                    : lot.state == 2 ? $"An einen anderen Sammler verkauft ({Money.Format(lot.price)})"
-                    : $"Höchstgebot: {Money.Format(lot.price)} (anderer Sammler) · dein nächstes Gebot: {Money.Format(lot.price + lot.Step)}";
-                GUILayout.Label(status, text);
-                GUILayout.EndVertical();
-                GUILayout.FlexibleSpace();
-                if (lot.state == 0)
-                {
-                    GUI.enabled = Game.MoneyCents >= lot.price + lot.Step;
-                    if (Button("Bieten", GUILayout.Width(80f), GUILayout.Height(30f))) auctionMessage = Auction.Bid(lot);
-                    GUI.enabled = true;
-                    if (Button("Aussteigen", GUILayout.Width(90f), GUILayout.Height(30f))) Auction.Pass(lot);
-                }
-                GUILayout.EndHorizontal();
-            }
-            if (auctionMessage != null) GUILayout.Label(auctionMessage, bold);
-            GUILayout.Space(10f);
-        }
-
-        void DrawTeam()
-        {
-            if (Game.StoreLevel < 3)
-            {
-                GUILayout.Label("Ab Store-Level 3 kannst du einen Mitarbeiter einstellen.", text);
-                return;
-            }
-            var staff = Game.Staff;
-            GUILayout.Label(staff == null
-                ? $"{Employee.Name} sucht einen Job! Lohn: {Money.Format(Employee.DailyWage)} pro Tag (wird abends abgezogen)."
-                : $"{Employee.Name} arbeitet bei dir · Lohn {Money.Format(Employee.DailyWage)} pro Tag", text);
-            GUILayout.Space(8f);
-            GUILayout.Label("Aufgabe:", bold);
-            if (Button(staff != null && staff.Job == Employee.Role.Register ? "[x] An der Kasse kassieren und Karten ankaufen" : "An der Kasse kassieren und Karten ankaufen", GUILayout.Height(32f)))
-                Game.Hire(Employee.Role.Register);
-            if (Button(staff != null && staff.Job == Employee.Role.Restock ? "[x] Regale aus Kartons auffüllen" : "Regale aus Kartons auffüllen", GUILayout.Height(32f)))
-                Game.Hire(Employee.Role.Restock);
-            if (staff != null)
-            {
-                GUILayout.Space(8f);
-                if (Button("Entlassen", GUILayout.Height(28f))) Game.Fire();
-            }
-        }
-
-        /// <summary>Fähigkeiten: ein Punkt pro Level-Aufstieg, frei wählbar.</summary>
-        void DrawSkills()
-        {
-            int points = Game.SkillPoints;
-            GUILayout.Label(points > 0
-                ? $"Du hast {points} freie(n) Fähigkeitspunkt(e). Mit jedem Level-Aufstieg kommt einer dazu."
-                : "Mit jedem Level-Aufstieg bekommst du einen Fähigkeitspunkt.", hint);
-            foreach (var skill in Skills.All)
-            {
-                bool learned = Game.Skills.Has(skill.Id);
-                GUILayout.BeginHorizontal();
-                GUI.color = learned ? UiKit.Good : Color.white;
-                GUILayout.BeginVertical();
-                GUILayout.Label(skill.Name, bold);
-                GUILayout.Label(skill.Description, text);
-                GUILayout.EndVertical();
-                GUI.color = Color.white;
-                GUILayout.FlexibleSpace();
-                if (learned)
-                    GUILayout.Label("gelernt", hint, GUILayout.Width(90f), GUILayout.Height(36f));
-                else
-                {
-                    GUI.enabled = points > 0;
-                    if (Button("Lernen", GUILayout.Width(90f), GUILayout.Height(36f))) Game.LearnSkill(skill.Id);
-                    GUI.enabled = true;
-                }
-                GUILayout.EndHorizontal();
-                GUILayout.Space(6f);
-            }
-        }
-
-        /// <summary>Alle Store-Level mit ihren Freischaltungen: erreicht, aktuell, noch gesperrt.</summary>
-        void DrawLevelList()
-        {
-            int current = Game.StoreLevel;
-            GUILayout.Label($"Laden-Erfahrung: {Game.Xp} XP", hint);
-            if (ShowTestTools && current < StoreLevels.Max)
-            {
-                // Gleiche doppelte Nachfrage wie im Pause-Menü.
-                GUI.color = UiKit.Gold;
-                if (Button($"TEST: Level {current + 1} freischalten", GUILayout.Height(30f)))
-                {
-                    Game.ComputerOpen = false;
-                    Game.PauseOpen = true;
-                    pauseScreen = PauseScreen.TestUnlock;
-                }
-                GUI.color = Color.white;
-                GUILayout.Space(4f);
-            }
-            for (int level = 1; level <= StoreLevels.Max; level++)
-            {
-                bool reached = level <= current;
-                string status;
-                if (level == current) status = "aktuelles Level";
-                else if (reached) status = "erreicht";
-                else status = $"ab {StoreLevels.XpFor(level)} XP + Kapitel {level - 1}";
-
-                GUILayout.BeginVertical(panel);
-                GUI.color = level == current ? UiKit.Gold : reached ? UiKit.Good : UiKit.Dimmed;
-                GUILayout.BeginHorizontal();
-                GUILayout.Label($"Level {level}: {StoreLevels.Title(level)}", bold);
-                GUILayout.FlexibleSpace();
-                GUILayout.Label(status, text);
-                GUILayout.EndHorizontal();
-                foreach (string unlock in StoreLevels.UnlocksFor(level))
-                    GUILayout.Label($"{(reached ? "[x]" : "[  ]")}  {unlock}", text);
-                GUI.color = Color.white;
-                GUILayout.EndVertical();
-                GUILayout.Space(4f);
-            }
-        }
-
-        static string CategoryName(ProductCategory category)
-        {
-            switch (category)
-            {
-                case ProductCategory.Pack: return "Booster";
-                case ProductCategory.Accessory: return "Zubehör";
-                case ProductCategory.Drink: return "Getränke";
-                case ProductCategory.Print: return "3D-Drucke";
-                case ProductCategory.BoardGame: return "Brettspiele";
-                default: return category.ToString();
-            }
-        }
-
-        /// <summary>Tagesaktionen oben im Preise-Tab: nur morgens vor Ladenöffnung änderbar.</summary>
-        void DrawPromotions()
-        {
-            var promos = Game.Promotions;
-            bool editable = Game.Phase == GamePhase.Preparation;
-            GUILayout.Label("Aktionen heute", bold);
-            GUILayout.Label(editable
-                ? "Gelten nur für heute. Rabatt macht Kunden zufriedener und sie kaufen mehr – aber du verdienst weniger pro Stück."
-                : "Aktionen kann man nur morgens vor Ladenöffnung ändern.", hint);
-            GUI.enabled = editable;
-
-            foreach (var category in Promotions.Categories)
-            {
-                if (!System.Array.Exists(Catalog.Products, p => p.Category == category && p.MinLevel <= Game.StoreLevel)) continue;
-                GUILayout.BeginHorizontal();
-                GUILayout.Label($"Rabatt {CategoryName(category)}", text, GUILayout.Width(150f));
-                int current = promos.Discount(category);
-                foreach (int step in Promotions.DiscountSteps)
-                {
-                    GUI.color = current == step ? Color.white : UiKit.Dimmed;
-                    if (Button(step == 0 ? "Kein" : $"−{step} %", GUILayout.Height(26f))) promos.SetDiscount(category, step);
-                }
-                GUI.color = Color.white;
-                GUILayout.EndHorizontal();
-            }
-
-            GUILayout.BeginHorizontal();
-            GUILayout.Label($"Flyer verteilen ({Money.Format(Promotions.FlyerCost)}): heute mehr Kunden", text);
-            GUI.color = promos.Flyer ? Color.white : UiKit.Dimmed;
-            if (Button(promos.Flyer ? "Bestellt" : "Bestellen", GUILayout.Width(110f), GUILayout.Height(26f))) Game.ToggleFlyer();
-            GUI.color = Color.white;
-            GUILayout.EndHorizontal();
-
-            GUILayout.BeginHorizontal();
-            GUILayout.Label("„3 für 2“ auf Booster: jeder dritte gratis", text);
-            GUI.color = promos.BundleDeal ? Color.white : UiKit.Dimmed;
-            if (Button(promos.BundleDeal ? "An" : "Aus", GUILayout.Width(110f), GUILayout.Height(26f))) promos.BundleDeal = !promos.BundleDeal;
-            GUI.color = Color.white;
-            GUILayout.EndHorizontal();
-
-            GUI.enabled = true;
-            GUILayout.Space(12f);
-        }
-
-        void DrawPriceList()
-        {
-            DrawPromotions();
-            GUILayout.Label("Teurer als der Marktwert schreckt Kunden ab, günstiger bringt mehr Verkäufe und Ruf.", hint);
-            GUILayout.Space(4f);
-            foreach (var product in Catalog.Products)
-            {
-                if (product.MinLevel > Game.StoreLevel || product.Category == ProductCategory.Promo ||
-                    product.Category == ProductCategory.Supply || product.Category == ProductCategory.Trash) continue;
-                int price = Game.GetPrice(product);
-                int profit = price - product.BuyPrice;
-
-                GUILayout.Label(product.Name, bold);
-                GUILayout.BeginHorizontal();
-                GUILayout.Label($"Einkauf: {Money.Format(product.BuyPrice)}", text);
-                GUILayout.Label($"Marktwert: {Money.Format(product.MarketValue)}", text);
-                GUILayout.EndHorizontal();
-
-                GUILayout.BeginHorizontal();
-                GUILayout.Label("Dein Preis", text, GUILayout.Width(80f));
-                // Schieberegler in 10-Cent-Schritten.
-                float euros = GUILayout.HorizontalSlider(price / 100f, GameManager.MinPriceFor(product) / 100f, GameManager.MaxPriceFor(product) / 100f, GUILayout.Height(20f));
-                int newPrice = Mathf.RoundToInt(euros * 10f) * 10;
-                if (newPrice != price) Game.SetPrice(product, newPrice);
-                GUILayout.Label(Money.Format(price), bold, GUILayout.Width(70f));
-                GUILayout.EndHorizontal();
-
-                GUI.color = profit > 0 ? UiKit.Good : UiKit.Bad;
-                string unit = product.Category == ProductCategory.Pack ? "Pack" : "Stück";
-                int discount = Game.Promotions.Discount(product.Category);
-                if (discount > 0)
-                {
-                    int sale = Game.GetSalePrice(product);
-                    profit = sale - product.BuyPrice;
-                    GUI.color = profit > 0 ? UiKit.Good : UiKit.Bad;
-                    GUILayout.Label($"Heute −{discount} %: {Money.Format(sale)} · Gewinn pro {unit}: {Money.Format(profit)}   ·   {PriceVerdict(sale, product.MarketValue)}", text);
-                }
-                else
-                    GUILayout.Label($"Gewinn pro {unit}: {Money.Format(profit)}   ·   {PriceVerdict(price, product.MarketValue)}", text);
-                GUI.color = Color.white;
-                GUILayout.Space(10f);
-            }
-        }
-
-        static string PriceVerdict(int price, int marketValue)
-        {
-            float ratio = price / (float)marketValue;
-            if (ratio <= 0.85f) return "Schnäppchen!";
-            if (ratio <= 1f) return "Fairer Preis";
-            if (ratio <= 1.3f) return "Etwas teuer";
-            return "Viel zu teuer";
-        }
 
         void DrawSummary(float width)
         {

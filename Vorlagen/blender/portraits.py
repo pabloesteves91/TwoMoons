@@ -20,7 +20,7 @@ OUT = os.path.join(HERE, "..", "..", "Assets", "Art", "Figures", "Resources", "F
 SIZE = 256
 STEPS = 8
 WALKERS = ["player1", "player2", "player3", "papa", "guest01", "guest04", "guest05", "guest07"]
-STANDING = ["guest03", "guest09", "guest10", "guest12"]
+STANDING = ["guest03", "guest09", "guest10", "guest12", "employee"]
 
 
 def stage():

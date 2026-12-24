@@ -46,8 +46,9 @@ namespace TwoMoons.EditorTools
             }
             if (!importer.importSettingsMissing) return;
 
-            // Bilder der 3D-Figuren und Druckbilder der Packs werden stark verkleinert gezeigt: weich und mit Verkleinerungsstufen.
-            if (assetPath.StartsWith(ArtFolder + "Figures/") || assetPath.StartsWith(ArtFolder + "Packs/"))
+            // Bilder der 3D-Figuren, Druckbilder der Packs und Produktfotos werden stark verkleinert gezeigt: weich und mit Verkleinerungsstufen.
+            if (assetPath.StartsWith(ArtFolder + "Figures/") || assetPath.StartsWith(ArtFolder + "Packs/") ||
+                assetPath.StartsWith(ArtFolder + "Shop/"))
             {
                 importer.npotScale = TextureImporterNPOTScale.None;
                 importer.alphaIsTransparency = true;

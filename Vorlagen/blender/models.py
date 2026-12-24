@@ -145,8 +145,19 @@ def computer():
     m = Model("computer")
     house.into(m, "furniture/desk", (-0.47, -0.33, 0), 180, (1.31, 1.8, 1.71), {"metal": "gold"})
     house.into(m, "furniture/computerScreen", (-0.41, 0.1, 0.65), 180, (1.7, 1.7, 1.75), {"metal": "screen"})
-    for i, w in enumerate((0.34, 0.24, 0.4)):
-        m.box((-0.33 + w / 2, 0.203 - i * 0.012, 1.08 - i * 0.09), (w, 0.012, 0.035), "blueDark", bevel=0, rot=(-8, 0, 0))
+    # Browser auf dem Bildschirm, Anteile von links oben. Die Fläche steht auch in World/Computer.cs (LowerLeft, UpperRight).
+    def show(left, top, width, height, color, layer=1):
+        u, v = left + width / 2, top + height / 2
+        m.box((-0.398 + 0.644 * u, 0.216 - 0.055 * v - layer * 0.0015, 1.152 - 0.405 * v), (0.644 * width, 0.001, 0.409 * height), color, bevel=0, rot=(-7.7, 0, 0))
+    show(0, 0, 1, 0.065, "metal", 2)
+    show(0.01, 0.012, 0.16, 0.053, "white", 3)
+    show(0.09, 0.08, 0.8, 0.045, "metal", 2)
+    show(0, 0.13, 1, 0.1, "purple", 2)
+    for i in range(6):
+        left, top = 0.03 + i % 3 * 0.32, 0.27 + i // 3 * 0.37
+        show(left, top, 0.3, 0.34, "white", 2)
+        show(left + 0.09, top + 0.04, 0.12, 0.16, ("green", "purple", "red", "orange", "teal", "blue")[i], 3)
+        show(left + 0.17, top + 0.26, 0.11, 0.05, "purple", 3)
     house.into(m, "furniture/computerKeyboard", (-0.34, -0.21, 0.65), 180, (1.6, 1.5, 1.5), {"metalDark": "white", "metalMedium": "grey"})
     house.into(m, "furniture/computerMouse", (0.23, -0.19, 0.65), 180, (2, 1.5, 2), {"metalDark": "white"})
     m.lathe((0.36, 0.12, 0.65), [(0.035, 0), (0.045, 0.1), (0.035, 0.1), (0.03, 0.02)], "red", sides=16)
